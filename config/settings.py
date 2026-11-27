@@ -246,3 +246,6 @@ EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
 DEFAULT_FROM_EMAIL = os.environ.get("FOLHA_EMAIL_REMETENTE") or EMAIL_HOST_USER or "nao-responda@localhost"
 FOLHA_ESCRITORIO_EMAIL = [e.strip() for e in os.environ.get("FOLHA_ESCRITORIO_EMAIL", "").split(",") if e.strip()]
 FOLHA_SITE_URL = os.environ.get("FOLHA_SITE_URL") or os.environ.get("RENDER_EXTERNAL_URL", "http://localhost:8000")
+# WhatsApp do escritório na página "Quanto custa um funcionário?" (só números, com DDI: 5565999999999).
+# Sem ele o botão do WhatsApp não aparece.
+FOLHA_WHATSAPP = "".join(ch for ch in os.environ.get("FOLHA_WHATSAPP", "") if ch.isdigit())

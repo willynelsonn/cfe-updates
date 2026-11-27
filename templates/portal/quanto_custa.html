@@ -1,0 +1,419 @@
+{% load l10n %}{% localize off %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quanto custa um funcionário? Calculadora {{ tabelas.ano }} · FolhaWeb</title>
+  <meta name="description" content="Veja quanto um funcionário custa por mês para a sua empresa, com FGTS, 13º, férias e INSS, no MEI, no Simples Nacional e no Lucro Presumido. Regras de {{ tabelas.ano }}.">
+  <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <script>
+    try { var t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <style>
+:root {
+  /* Layout: à esquerda a pergunta e os controles; à direita, fixo, o painel escuro com a resposta e a régua do custo. */
+  --bg: #f1f0ed; --surface: #ffffff; --surface-2: #f7f6f3; --border: #e6e4df; --border-strong: #d4d1c9;
+  --text: #17171a; --text-2: #4b4a47; --muted: #6b6a66;
+  --ink: #17171a; --ink-text: #ffffff; --ink-hover: #2c2c31;
+  --accent: #e8592a; --accent-deep: #c2410c; --accent-light: #f37a4a; --accent-soft: #fdeee7; --accent-ink: #9a3412;
+  --on-accent: #ffffff; --em: #c2410c; --err: #b42525;
+  --painel: #17171a; --painel-borda: #17171a; --painel-fg: #ffffff; --painel-muted: #a9a8a3; --painel-linha: #2f2f35;
+  --seg-sal: #f2f1ee; --seg-1: #fbd0bd; --seg-2: #f5a07a; --seg-3: #e8592a; --seg-4: #b23a0b; --bolso: #3ecb93;
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --r: 22px; --r-md: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0f11; --surface: #18181b; --surface-2: #1e1e22; --border: #2a2a30; --border-strong: #3a3a42;
+    --text: #f2f1ee; --text-2: #c9c8c2; --muted: #9a9993;
+    --ink: #f2f1ee; --ink-text: #121214; --ink-hover: #ffffff;
+    --accent-soft: #2b1810; --accent-ink: #ffb08f; --em: #ff9a72; --err: #ff8a8a;
+    --painel: #1e1e22; --painel-borda: #2a2a30; --painel-fg: #f2f1ee; --painel-muted: #9a9993; --painel-linha: #34343b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0f11; --surface: #18181b; --surface-2: #1e1e22; --border: #2a2a30; --border-strong: #3a3a42;
+  --text: #f2f1ee; --text-2: #c9c8c2; --muted: #9a9993;
+  --ink: #f2f1ee; --ink-text: #121214; --ink-hover: #ffffff;
+  --accent-soft: #2b1810; --accent-ink: #ffb08f; --em: #ff9a72; --err: #ff8a8a;
+  --painel: #1e1e22; --painel-borda: #2a2a30; --painel-fg: #f2f1ee; --painel-muted: #9a9993; --painel-linha: #34343b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 15.5px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pagina { max-width: 1120px; margin: 0 auto; padding-block: 0 56px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.logo { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--on-accent);
+  background: radial-gradient(circle at 30% 30%, var(--accent-light), var(--accent) 55%, var(--accent-deep)); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 650 15px var(--font); cursor: pointer; white-space: nowrap;
+  transition: background .16s, transform .16s var(--ease); }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: scale(.97); }
+.btn.primario { background: var(--ink); border-color: var(--ink); color: var(--ink-text); }
+.btn.primario:hover { background: var(--ink-hover); }
+.btn.pequeno { height: 36px; padding: 0 16px; font-size: 13.5px; }
+
+.grade { display: grid; gap: 32px 56px; align-items: start; padding-top: 28px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px); grid-template-areas: "esq dir" "linhas dir" "convite convite"; }
+.esq { grid-area: esq; display: grid; gap: 30px; }
+.sobre { margin: 0 0 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-ink); }
+h1 { margin: 0; font-size: clamp(36px, 6.2vw, 60px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
+h1 em, h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.01em; font-size: 1.12em; color: var(--em); }
+.lead { margin: 16px 0 0; font-size: 17px; color: var(--text-2); max-width: 44ch; }
+
+.rotulo { display: block; margin: 0 0 8px; padding: 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.salario { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--border-strong); transition: border-color .16s; }
+.salario:focus-within { border-color: var(--text); }
+.salario span { font-size: 22px; font-weight: 700; color: var(--muted); }
+.salario input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text);
+  font: 800 clamp(40px, 9vw, 56px)/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#regua { display: block; width: 100%; height: 28px; margin: 14px 0 10px; accent-color: var(--accent-deep); }
+.atalhos { display: flex; flex-wrap: wrap; gap: 8px; }
+.atalho { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-2);
+  font: 600 13px var(--font); cursor: pointer; transition: background .16s, color .16s, border-color .16s; }
+.atalho[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ink-text); }
+.msg { min-height: 20px; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.msg.erro { color: var(--err); }
+
+.tipos { min-width: 0; margin: 0; padding: 0; border: 0; }
+.tipos-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tipo { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--r-md); border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; transition: border-color .16s, box-shadow .16s, transform .16s var(--ease); }
+.tipo:hover { transform: translateY(-1px); }
+.tipo:has(input:checked) { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.tipo:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tipo b { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+.tipo small { font-size: 12.5px; color: var(--muted); }
+.tipo .t-total { margin-top: auto; padding-top: 8px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.dir { grid-area: dir; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); }
+.painel { display: grid; gap: 18px; padding: 28px 28px 24px; border-radius: 28px; background: var(--painel); border: 1px solid var(--painel-borda); color: var(--painel-fg); }
+.p-rot { font-size: 13px; font-weight: 600; color: var(--painel-muted); }
+.p-total { display: flex; align-items: baseline; gap: 10px; margin-top: -8px; font-size: clamp(44px, 11vw, 64px); font-weight: 800; line-height: 1;
+  letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.p-total .cifra { font-size: .38em; font-weight: 700; letter-spacing: 0; color: var(--painel-muted); }
+.p-frase { margin: 0; font-size: 15px; color: var(--painel-muted); }
+.p-frase b { font-weight: 700; color: var(--painel-fg); }
+.barra { display: flex; gap: 2px; height: 20px; border-radius: 7px; overflow: hidden; }
+.seg { flex: 0 1 0; min-width: 0; transition: flex-grow .55s var(--ease), opacity .2s; }
+.seg.sal { background: var(--seg-sal); } .seg.inss { background: var(--seg-1); } .seg.fgts { background: var(--seg-2); }
+.seg.prov { background: var(--seg-3); } .seg.multa { background: var(--seg-4); }
+.barra.foco .seg { opacity: .25; } .barra.foco .seg.on { opacity: 1; }
+.escala { display: flex; gap: 2px; margin-top: -10px; font-size: 12.5px; font-weight: 600; color: var(--painel-muted); font-variant-numeric: tabular-nums; }
+.escala span { flex: 0 1 0; min-width: max-content; transition: flex-grow .55s var(--ease); }
+.escala span + span { padding-left: 7px; border-left: 1px solid var(--painel-muted); }
+.bolso { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--painel-linha); }
+.trilho { height: 8px; border-radius: 4px; overflow: hidden; background: var(--painel-linha); }
+.trilho span { display: block; height: 100%; border-radius: 4px; background: var(--bolso); transition: width .55s var(--ease); }
+.bolso-txt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: 14px; color: var(--painel-muted); }
+.bolso-txt b { font-size: 16px; font-weight: 700; color: var(--painel-fg); font-variant-numeric: tabular-nums; }
+.fatos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding-top: 16px; border-top: 1px solid var(--painel-linha); }
+.fatos dt { font-size: 12.5px; color: var(--painel-muted); }
+.fatos dd { margin: 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.linhas { grid-area: linhas; }
+.linhas h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.lista { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+.linha + .linha, .nota { border-top: 1px solid var(--border); }
+.linha summary { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 10px; gap: 14px; align-items: center; padding: 15px 20px; cursor: pointer; list-style: none; }
+.linha summary::-webkit-details-marker { display: none; }
+.linha summary:focus-visible { outline-offset: -2px; border-radius: 10px; }
+.ponto { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.ponto.sal { background: var(--text); border-color: var(--text); } .ponto.inss { background: var(--seg-1); } .ponto.fgts { background: var(--seg-2); }
+.ponto.prov { background: var(--seg-3); border-color: var(--seg-3); } .ponto.multa { background: var(--seg-4); border-color: var(--seg-4); }
+.l-nome b { display: block; font-weight: 700; line-height: 1.3; }
+.l-nome small { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 12.5px; color: var(--muted); }
+.l-nome u { color: var(--accent-ink); text-underline-offset: 3px; white-space: nowrap; }
+.l-valor { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seta { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s var(--ease); }
+.linha[open] .seta { transform: rotate(225deg) translate(-2px, -2px); }
+.l-oque { margin: 0; padding: 0 20px 18px 46px; max-width: 64ch; font-size: 14.5px; color: var(--text-2); }
+.nota { margin: 0; padding: 13px 20px; font-size: 13.5px; color: var(--text-2); background: var(--surface-2); }
+
+.convite { grid-area: convite; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; margin-top: 8px;
+  padding: 32px; border-radius: 28px; background: var(--accent-soft); }
+.convite h2 { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.1; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
+.convite p { margin: 0; max-width: 46ch; color: var(--text-2); }
+.convite > div:first-child { flex: 1 1 420px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.rodape { margin: 28px 0 0; max-width: 84ch; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .grade { grid-template-columns: minmax(0, 1fr); grid-template-areas: "esq" "dir" "linhas" "convite"; gap: 28px; padding-top: 12px; }
+  .dir { position: static; }
+}
+@media (max-width: 560px) {
+  .tipos-lista { grid-template-columns: minmax(0, 1fr); }
+  .tipo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  .tipo .t-total { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0; }
+  .painel { padding: 24px 20px 20px; border-radius: 24px; }
+  .convite { padding: 24px 20px; border-radius: 24px; }
+  .acoes, .acoes .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+a.btn { text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="pagina">
+  <header class="topo">
+    <span class="marca"><span class="logo">FW</span><span>FolhaWeb</span></span>
+    <a class="btn pequeno" href="{% url 'login' %}">Entrar</a>
+  </header>
+
+  <main class="grade">
+    <section class="esq">
+      <div>
+        <p class="sobre">Regras de {{ tabelas.ano }}</p>
+        <h1>Quanto custa <em>de verdade</em> um funcionário?</h1>
+        <p class="lead">O salário é só o começo. Veja quanto a empresa paga por mês, já com FGTS, 13º, férias e encargos.</p>
+      </div>
+
+      <div>
+        <label class="rotulo" for="salario">Salário por mês</label>
+        <div class="salario"><span aria-hidden="true">R$</span><input id="salario" type="text" inputmode="numeric" autocomplete="off" value="{{ tabelas.minimo|floatformat:"0u" }}"></div>
+        <input id="regua" type="range" min="{{ tabelas.minimo|floatformat:"0u" }}" max="12000" step="1" value="{{ tabelas.minimo|floatformat:"0u" }}" aria-label="Ajustar o salário">
+        <div class="atalhos">
+          <button class="atalho" type="button" data-v="{{ tabelas.minimo|floatformat:"0u" }}" aria-pressed="true">Salário mínimo</button>
+          <button class="atalho" type="button" data-v="2000" aria-pressed="false">R$ 2.000</button>
+          <button class="atalho" type="button" data-v="3000" aria-pressed="false">R$ 3.000</button>
+          <button class="atalho" type="button" data-v="5000" aria-pressed="false">R$ 5.000</button>
+          <button class="atalho" type="button" data-v="8000" aria-pressed="false">R$ 8.000</button>
+        </div>
+        <p class="msg" id="msg" role="status"></p>
+      </div>
+
+      <fieldset class="tipos">
+        <legend class="rotulo">Tipo da empresa</legend>
+        <div class="tipos-lista">
+          <label class="tipo"><input class="so-leitor" type="radio" name="tipo" value="mei"><b>MEI</b><small>Pode ter 1 funcionário</small><span class="t-total" id="t-mei"></span></label>
+          <label class="tipo"><input class="so-leitor" type="radio" name="tipo" value="simples" checked><b>Simples Nacional</b><small>ME e EPP</small><span class="t-total" id="t-simples"></span></label>
+          <label class="tipo"><input class="so-leitor" type="radio" name="tipo" value="outros"><b>Lucro Presumido ou Real</b><small>Demais empresas</small><span class="t-total" id="t-outros"></span></label>
+        </div>
+      </fieldset>
+    </section>
+
+    <aside class="dir" aria-label="Resultado">
+      <div class="painel">
+        <div class="p-rot">Custo para a empresa, por mês</div>
+        <div class="p-total" aria-hidden="true"><span class="cifra">R$</span><span id="total"></span></div>
+        <span class="so-leitor" id="total-falado" aria-live="polite"></span>
+        <p class="p-frase">Cada <b>R$ 1,00</b> de salário custa <b id="mult"></b> para a empresa.</p>
+        <div class="barra" id="barra" role="img" aria-label="Divisão do custo entre salário e o que vai além dele">
+          <span class="seg sal" id="s-sal"></span>
+          <span class="seg inss" id="s-inss" hidden></span>
+          <span class="seg fgts" id="s-fgts"></span>
+          <span class="seg prov" id="s-prov"></span>
+          <span class="seg multa" id="s-multa"></span>
+        </div>
+        <div class="escala" aria-hidden="true"><span id="e-sal">R$ 1,00 de salário</span><span id="e-ext"></span></div>
+        <div class="bolso">
+          <div class="trilho" aria-hidden="true"><span id="liq-barra"></span></div>
+          <div class="bolso-txt"><span>Chega no bolso do funcionário</span><b id="liquido"></b></div>
+        </div>
+        <dl class="fatos">
+          <div><dt>Por ano</dt><dd id="ano"></dd></div>
+          <div><dt>Extras no mês</dt><dd id="extra"></dd></div>
+        </dl>
+      </div>
+    </aside>
+
+    <section class="linhas">
+      <h2>Para onde vai o dinheiro</h2>
+      <div class="lista">
+        <details class="linha" data-k="sal">
+          <summary><span class="ponto sal"></span><span class="l-nome"><b>Salário</b><small><span>O valor da carteira</span><u>O que é?</u></small></span><span class="l-valor" id="v-sal"></span><span class="seta"></span></summary>
+          <p class="l-oque">É o valor combinado na carteira de trabalho, antes dos descontos. O funcionário recebe menos que isso, porque o INSS e o imposto de renda dele saem daqui.</p>
+        </details>
+        <details class="linha" data-k="inss" id="l-inss" hidden>
+          <summary><span class="ponto inss"></span><span class="l-nome"><b>INSS da empresa</b><small><span id="p-inss"></span><u>O que é?</u></small></span><span class="l-valor" id="v-inss"></span><span class="seta"></span></summary>
+          <p class="l-oque" id="o-inss"></p>
+        </details>
+        <details class="linha" data-k="fgts">
+          <summary><span class="ponto fgts"></span><span class="l-nome"><b>FGTS</b><small><span>{{ tabelas.fgts|floatformat:'-2' }}% do salário</span><u>O que é?</u></small></span><span class="l-valor" id="v-fgts"></span><span class="seta"></span></summary>
+          <p class="l-oque">Um depósito que a empresa faz todo mês numa conta do funcionário na Caixa. Não é descontado do salário dele: quem paga é a empresa.</p>
+        </details>
+        <details class="linha" data-k="prov">
+          <summary><span class="ponto prov"></span><span class="l-nome"><b>Reserva para 13º e férias</b><small><span id="p-prov"></span><u>O que é?</u></small></span><span class="l-valor" id="v-prov"></span><span class="seta"></span></summary>
+          <p class="l-oque">Todo ano a empresa paga um salário a mais, o 13º, e as férias com um terço a mais. Guardando esta parte por mês, o dinheiro já está separado quando essas contas chegam.</p>
+        </details>
+        <details class="linha" data-k="multa">
+          <summary><span class="ponto multa"></span><span class="l-nome"><b>Reserva da multa do FGTS</b><small><span id="p-multa"></span><u>O que é?</u></small></span><span class="l-valor" id="v-multa"></span><span class="seta"></span></summary>
+          <p class="l-oque">Quem demite sem justa causa paga uma multa de 40% sobre todo o FGTS depositado. Esta reserva cobre essa multa, se um dia ela for necessária.</p>
+        </details>
+        <p class="nota" id="nota-simples">No Simples Nacional, o INSS da empresa já vai dentro da guia do Simples (DAS), então não entra nesta conta. A exceção são as atividades do Anexo IV, como construção e limpeza.</p>
+      </div>
+    </section>
+
+    <section class="convite">
+      <div>
+        <h2>Vai contratar? O escritório <em>cuida da folha</em> para você.</h2>
+        <p>Registro do funcionário, folha, eSocial e guias em dia. Você acompanha tudo pelo celular.</p>
+      </div>
+      <div class="acoes">
+        {% if tem_whatsapp %}<a class="btn primario" href="{% url 'portal:quanto_custa_ir' 'whatsapp' %}" rel="nofollow">Falar no WhatsApp</a>{% endif %}
+        <a class="btn{% if not tem_whatsapp %} primario{% endif %}" href="{% url 'portal:quanto_custa_ir' 'cadastro' %}" rel="nofollow">Cadastrar minha empresa</a>
+      </div>
+    </section>
+  </main>
+
+  <p class="rodape">Estimativa com as regras de {{ tabelas.ano }}: salário mínimo de R$ <span id="r-minimo"></span>, FGTS de {{ tabelas.fgts|floatformat:'-2' }}% e tabelas de INSS e imposto de renda do ano. Não inclui vale-transporte, outros benefícios nem horas extras. Em Lucro Presumido ou Real, a conta considera 20% de INSS, 1% de seguro de acidente (RAT) e 5,8% de terceiros.</p>
+</div>
+
+{{ tabelas|json_script:"tabelas" }}
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var T = JSON.parse($('tabelas').textContent);
+  var MINIMO = T.minimo, ALIQ = T.aliq, FGTS = T.fgts / 100;
+  var O_INSS = {
+    mei: 'O MEI paga ' + ALIQ.mei.toLocaleString('pt-BR') + '% do salário do funcionário para a Previdência. Esse valor é da empresa e não sai do salário dele.',
+    outros: 'São 20% para a Previdência, 1% de seguro de acidente de trabalho (RAT) e 5,8% para terceiros, como Sesc e Senai. O RAT pode ser de 2% ou 3%, conforme a atividade.'
+  };
+  var CHAVES = ['sal', 'inss', 'fgts', 'prov', 'multa'];
+  var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var estado = { rem: MINIMO, tipo: 'simples' };
+  var mostrado = null, quadro = 0, garantia = 0;
+
+  function r2(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
+  function brl(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pct(parte, todo) { return (parte / todo * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '% do salário'; }
+
+  // Mesma conta de folha/custo.py (custo_mensal), sem benefícios: cada linha arredondada como lá.
+  function custo(rem, tipo) {
+    var aliq = ALIQ[tipo], p13 = rem / 12, pfer = rem / 12 * 4 / 3;
+    var c = {
+      sal: r2(rem),
+      inss: r2(rem * aliq / 100),
+      fgts: r2(rem * FGTS),
+      prov: r2(r2(p13) + r2(pfer) + r2((p13 + pfer) * (aliq + T.fgts) / 100)),
+      multa: r2((rem + p13 + pfer) * FGTS * 0.4)
+    };
+    c.total = r2(c.sal + c.inss + c.fgts + c.prov + c.multa);
+    return c;
+  }
+
+  // Mesma conta de folha/custo.py (liquido_estimado), sem dependentes nem vale-transporte.
+  function liquido(rem) {
+    var teto = T.inss[T.inss.length - 1][0], base = Math.min(rem, teto), anterior = 0, inss = 0, i;
+    for (i = 0; i < T.inss.length && base > anterior; i++) {
+      inss += (Math.min(base, T.inss[i][0]) - anterior) * T.inss[i][1] / 100;
+      anterior = T.inss[i][0];
+    }
+    inss = r2(inss);
+    var baseIr = Math.max(r2(rem - Math.max(T.simplificado, inss)), 0), imposto = 0;
+    for (i = 0; i < T.irrf.length; i++) {
+      var f = T.irrf[i];
+      if (f[0] === null || baseIr <= f[0]) { imposto = Math.max(r2(baseIr * f[1] / 100 - f[2]), 0); break; }
+    }
+    var reducao = 0, red = T.redutor;
+    if (red && imposto > 0 && rem <= red.isencao) reducao = Math.min(red.maximo, imposto);
+    else if (red && imposto > 0 && rem <= red.parcial) reducao = Math.min(Math.max(r2(red.constante - red.fator * rem), 0), imposto);
+    var irrf = r2(imposto - reducao);
+    if (irrf <= T.retencao_minima) irrf = 0;
+    return r2(rem - inss - irrf);
+  }
+
+  function contar(alvo) {
+    cancelAnimationFrame(quadro);
+    clearTimeout(garantia);
+    if (calmo || mostrado === null) { mostrado = alvo; $('total').textContent = brl(alvo); return; }
+    garantia = setTimeout(function () { cancelAnimationFrame(quadro); mostrado = alvo; $('total').textContent = brl(alvo); }, 700);
+    var de = mostrado, inicio = performance.now();
+    (function passo(agora) {
+      var k = Math.min((agora - inicio) / 520, 1);
+      mostrado = de + (alvo - de) * (1 - Math.pow(1 - k, 3));
+      $('total').textContent = brl(mostrado);
+      if (k < 1) quadro = requestAnimationFrame(passo); else mostrado = alvo;
+    })(inicio);
+  }
+
+  function desenhar() {
+    var c = custo(estado.rem, estado.tipo), liq = liquido(estado.rem), extra = r2(c.total - c.sal);
+    contar(c.total);
+    $('total-falado').textContent = 'Custo de R$ ' + brl(c.total) + ' por mês.';
+    $('mult').textContent = 'R$ ' + brl(c.total / c.sal);
+    CHAVES.forEach(function (k) {
+      $('s-' + k).hidden = c[k] <= 0;
+      $('s-' + k).style.flexGrow = c[k];
+      $('v-' + k).textContent = 'R$ ' + brl(c[k]);
+    });
+    $('e-sal').style.flexGrow = c.sal;
+    $('e-ext').style.flexGrow = extra;
+    $('e-ext').textContent = '+ R$ ' + brl(extra / c.sal);
+    $('liq-barra').style.width = (liq / c.total * 100).toFixed(2) + '%';
+    $('liquido').textContent = 'R$ ' + brl(liq);
+    $('ano').textContent = 'R$ ' + brl(c.total * 12);
+    $('extra').textContent = 'R$ ' + brl(extra);
+    $('l-inss').hidden = c.inss <= 0;
+    $('nota-simples').hidden = estado.tipo !== 'simples';
+    $('p-inss').textContent = pct(c.inss, c.sal);
+    $('o-inss').textContent = O_INSS[estado.tipo] || '';
+    $('p-prov').textContent = pct(c.prov, c.sal);
+    $('p-multa').textContent = pct(c.multa, c.sal);
+    ['mei', 'simples', 'outros'].forEach(function (t) { $('t-' + t).textContent = 'R$ ' + brl(custo(estado.rem, t).total); });
+  }
+
+  function ler() {
+    var digitos = $('salario').value.replace(/\D/g, '').slice(0, 6), v = Number(digitos), msg = $('msg');
+    $('salario').value = digitos ? v.toLocaleString('pt-BR') : '';
+    if (!(v > 0)) { msg.className = 'msg erro'; msg.textContent = 'Informe um salário maior que zero.'; return; }
+    msg.className = 'msg';
+    msg.textContent = v < MINIMO ? 'Abaixo do salário mínimo de ' + T.ano + ' (R$ ' + brl(MINIMO) + ') para jornada integral.' : '';
+    estado.rem = v;
+    $('regua').value = Math.min(Math.max(v, MINIMO), 12000);
+    document.querySelectorAll('.atalho').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)); });
+    desenhar();
+  }
+
+  $('r-minimo').textContent = brl(MINIMO);
+  $('salario').value = MINIMO.toLocaleString('pt-BR');
+  $('salario').addEventListener('input', ler);
+  $('regua').addEventListener('input', function () { $('salario').value = this.value; ler(); });
+  document.querySelectorAll('.atalho').forEach(function (b) {
+    b.addEventListener('click', function () { $('salario').value = b.dataset.v; ler(); });
+  });
+  document.querySelectorAll('input[name="tipo"]').forEach(function (r) {
+    r.addEventListener('change', function () { estado.tipo = r.value; desenhar(); });
+  });
+  document.querySelectorAll('.linha').forEach(function (l) {
+    function foco(liga) {
+      $('barra').classList.toggle('foco', liga);
+      CHAVES.forEach(function (k) { $('s-' + k).classList.toggle('on', liga && k === l.dataset.k); });
+    }
+    l.addEventListener('mouseenter', function () { foco(true); });
+    l.addEventListener('mouseleave', function () { foco(false); });
+    l.addEventListener('focusin', function () { foco(true); });
+    l.addEventListener('focusout', function () { foco(false); });
+  });
+
+  if (calmo || document.visibilityState !== 'visible') { desenhar(); return; }
+  // Entrada: o total parte do salário e as partes extras crescem até o valor.
+  desenhar();
+  mostrado = estado.rem;
+  $('total').textContent = brl(estado.rem);
+  ['inss', 'fgts', 'prov', 'multa'].forEach(function (k) { $('s-' + k).style.flexGrow = 0; });
+  $('e-ext').style.flexGrow = 0;
+  $('liq-barra').style.width = '0%';
+  var abriu = false, abrir = function () { if (!abriu) { abriu = true; desenhar(); } };
+  requestAnimationFrame(function () { requestAnimationFrame(abrir); });
+  setTimeout(abrir, 400);
+})();
+</script>
+</body>
+</html>
+{% endlocalize %}

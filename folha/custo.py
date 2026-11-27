@@ -84,6 +84,8 @@ def aliquota_encargos(empresa) -> tuple[Decimal, list[tuple[str, Decimal]]]:
     if empresa.recolhe_cpp_patronal:
         partes.append(("INSS patronal (CPP)", tab.cpp_patronal))
         partes.append((f"RAT {empresa.aliq_rat}% x FAP {empresa.fap:.4f}", empresa.aliq_rat_ajustada))
+    elif empresa.class_trib == "04":
+        partes.append(("INSS patronal do MEI (CPP)", tab.cpp_mei))
     if not empresa.optante_simples:
         partes.append((f"Terceiros (Sistema S, salário-educação, Incra) - FPAS {empresa.fpas}",
                        empresa.aliq_terceiros))
