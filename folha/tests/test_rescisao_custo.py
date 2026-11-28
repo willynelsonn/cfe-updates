@@ -100,3 +100,11 @@ class CustoTest(TestCase):
         custo = custo_mensal(emp, D("3000"))
         self.assertEqual(custo.total_grupo("encargos"), 0)  # CPP dentro do DAS
         self.assertEqual(custo.total_grupo("fgts"), D("240.00"))
+
+    def test_custo_mei_paga_3_por_cento(self):
+        emp = fabrica.empresa(nr_insc="12.ABC.345/01DE-35", class_trib="04")
+        custo = custo_mensal(emp, D("1621"))
+        self.assertEqual(custo.total_grupo("encargos"), D("48.63"))  # 3% de CPP, sem RAT nem terceiros
+        # 13º 135,08 + férias 180,11 + (315,19 x 11%) 34,67 + multa 61,96
+        self.assertEqual(custo.total_grupo("provisoes"), D("411.82"))
+        self.assertEqual(custo.total, D("2211.13"))

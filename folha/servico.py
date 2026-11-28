@@ -485,7 +485,8 @@ def resumo_encargos(competencia: Competencia) -> ResumoEncargos:
     soma = lambda attr: sum((getattr(h, attr) for h in hs), c.ZERO)  # noqa: E731
     base_inss = soma("base_inss")
     tab = tabelas_do_ano(competencia.ano)
-    cpp = c.r2(base_inss * tab.cpp_patronal / 100) if empresa.recolhe_cpp_patronal else c.ZERO
+    aliq_cpp = tab.cpp_patronal if empresa.recolhe_cpp_patronal else tab.cpp_mei if empresa.class_trib == "04" else c.ZERO
+    cpp = c.r2(base_inss * aliq_cpp / 100)
     rat = c.r2(base_inss * empresa.aliq_rat_ajustada / 100) if empresa.recolhe_cpp_patronal else c.ZERO
     terceiros = c.ZERO if empresa.optante_simples else c.r2(base_inss * empresa.aliq_terceiros / 100)
     return ResumoEncargos(

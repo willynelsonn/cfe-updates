@@ -54,6 +54,7 @@ class TabelasAno:
     fgts_aliquota: D = D("8")
     fgts_aliquota_aprendiz: D = D("2")
     cpp_patronal: D = D("20")
+    cpp_mei: D = D("3")  # MEI com empregado: 3% de CPP sobre o salário (LC 123/2006, art. 18-C)
     irrf_minimo_retencao: D = D("10.00")
     # A redução da Lei 15.270/2025 também se aplica ao 13º (art. 3º-A, §3º, Lei 9.250/1995)
     # e às férias, que são tributadas em separado pela tabela mensal. Conferir com a RFB.

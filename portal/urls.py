@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import escritorio, pedidos, views
+from . import calculadora, escritorio, pedidos, views
 
 app_name = "portal"
 
@@ -22,4 +22,6 @@ urlpatterns = [
     path("termos/", views.termos, name="termos"),
     path("privacidade/", views.privacidade, name="privacidade"),
     path("convite/<str:codigo>/", views.convite, name="convite"),
+    path("quanto-custa-um-funcionario/", calculadora.pagina, name="quanto_custa"),
+    path("quanto-custa-um-funcionario/ir/<slug:destino>/", calculadora.ir, name="quanto_custa_ir"),
 ]

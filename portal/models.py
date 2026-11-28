@@ -3,6 +3,8 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.db import models
+from django.db.models import F
+from django.utils import timezone
 
 from empresas.models import Empresa, _storage_privado
 from folha.models import Ferias, Rescisao
@@ -120,3 +122,27 @@ class Anexo(models.Model):
 
     class Meta:
         ordering = ["criado_em", "pk"]
+
+
+class Contador(models.Model):
+    """Visitas e cliques por dia na página aberta "Quanto custa um funcionário?"."""
+
+    EVENTOS = [("visita", "Visita à página"), ("whatsapp", "Clique no WhatsApp"), ("cadastro", "Clique no cadastro")]
+
+    dia = models.DateField()
+    evento = models.CharField(max_length=10, choices=EVENTOS)
+    total = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["dia", "evento"], name="contador_dia_evento")]
+        ordering = ["-dia", "evento"]
+        verbose_name = "contador da calculadora"
+        verbose_name_plural = "contadores da calculadora"
+
+    def __str__(self):
+        return f"{self.dia:%d/%m/%Y} · {self.get_evento_display()}: {self.total}"
+
+    @classmethod
+    def somar(cls, evento: str):
+        linha, _ = cls.objects.get_or_create(dia=timezone.localdate(), evento=evento)
+        cls.objects.filter(pk=linha.pk).update(total=F("total") + 1)
