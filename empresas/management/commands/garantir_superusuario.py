@@ -1,7 +1,9 @@
 """Cria o primeiro usuário com os valores do ambiente (usado na nuvem a cada publicação).
 
 Lê DJANGO_SUPERUSER_USERNAME e DJANGO_SUPERUSER_PASSWORD. Se o usuário já existe, a senha dele
-só é trocada quando FOLHA_REDEFINIR_SENHA=sim. Assim a senha alterada pela tela "Alterar senha"
+só é trocada quando FOLHA_REDEFINIR_SENHA=sim.
+DJANGO_SUPERUSER_EMAIL grava o e-mail dele, para entrar e recuperar a senha com o e-mail.
+ Assim a senha alterada pela tela "Alterar senha"
 não volta a ser a do painel do Render a cada publicação.
 """
 
@@ -22,10 +24,15 @@ class Command(BaseCommand):
             return
         redefinir = os.environ.get("FOLHA_REDEFINIR_SENHA", "").strip().lower() in {"1", "true", "sim", "yes", "on"}
         usuario, criado = get_user_model().objects.get_or_create(username=nome)
+        email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip().lower()
+        if email and usuario.is_superuser and usuario.email != email:  # o e-mail não mexe na senha
+            usuario.email = email
+            usuario.save(update_fields=["email"])
         if not criado and not redefinir:
             self.stdout.write(f"Usuário {nome} já existe; senha mantida.")
             return
         usuario.is_staff = usuario.is_superuser = usuario.is_active = True
+        usuario.email = email or usuario.email
         usuario.set_password(senha)
         usuario.save()
         self.stdout.write(f"Usuário {nome} {'criado' if criado else 'com a senha redefinida'}.")

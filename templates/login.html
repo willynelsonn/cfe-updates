@@ -26,6 +26,7 @@
       <div class="campo"><label for="id_username">E-mail ou usuário</label>{{ form.username }}</div>
       <div class="campo" style="margin-top:14px"><label for="id_password">Senha</label>{{ form.password }}</div>
       <button class="btn primario grande" type="submit" style="width:100%;margin-top:22px" data-ocupado="Entrando">Entrar</button>
+      {% if email_ligado %}<p style="text-align:center;margin:14px 0 0"><a href="{% url 'password_reset' %}">Esqueci minha senha</a></p>{% endif %}
       <p class="muted" style="text-align:center;margin:18px 0 0">Sua empresa ainda não tem acesso? <a href="{% url 'portal:cadastro' %}">Cadastrar minha empresa</a></p>
       <p class="muted" style="text-align:center;margin:10px 0 0">Vai contratar? <a href="{% url 'portal:quanto_custa' %}">Veja quanto custa um funcionário</a></p>
     </form>

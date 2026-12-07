@@ -32,3 +32,17 @@ services:
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
+      # E-mail do gestor (entrar e recuperar a senha com ele).
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      # Envio de e-mails (ver README, "E-mail").
+      - key: FOLHA_EMAIL_HOST
+        sync: false
+      - key: FOLHA_EMAIL_PORTA
+        sync: false
+      - key: FOLHA_EMAIL_USUARIO
+        sync: false
+      - key: FOLHA_EMAIL_SENHA
+        sync: false
+      - key: FOLHA_EMAIL_REMETENTE
+        sync: false

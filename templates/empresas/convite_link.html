@@ -9,6 +9,7 @@
     <label for="link-convite">Link do convite</label>
     <input id="link-convite" type="text" readonly value="{{ link }}" onclick="this.select()">
   </div>
+  {% if email_ligado %}
   <form method="post" action="{% url 'empresas:convite_email' empresa.pk %}" class="campo">
     {% csrf_token %}
     <input type="hidden" name="codigo" value="{{ codigo }}">
@@ -18,6 +19,7 @@
       <button class="btn" type="submit">Mandar por e-mail</button>
     </div>
   </form>
+  {% endif %}
   <div class="rodape-form">
     <a class="btn primario" href="{{ whatsapp }}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a>
     <a class="btn fantasma" href="{% url 'empresas:lista' %}">Voltar para a lista</a>

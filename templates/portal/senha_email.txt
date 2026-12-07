@@ -1,0 +1,9 @@
+{% autoescape off %}Olá!
+
+Alguém pediu uma senha nova para a sua conta no FolhaWeb. Para criar a senha, abra o link:
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Seu usuário: {{ user.get_username }}
+O link funciona uma vez só e vence em 3 dias. Se não foi você, ignore este e-mail: a senha continua a mesma.
+{% endautoescape %}

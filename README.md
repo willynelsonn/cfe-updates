@@ -139,6 +139,13 @@ deixar nenhum computador ligado. O plano grátis dos dois serve para começar.
      entrar, apague o `FOLHA_REDEFINIR_SENHA`.
 3. **Apply**. Em uns 5 minutos o site fica no endereço `https://folhaweb-….onrender.com` mostrado no painel.
 
+**E-mail** (convites, avisos e "Esqueci minha senha"). O Render grátis bloqueia as portas 465 e 587,
+por isso use a 2587. Com o [Resend](https://resend.com), em Render › Environment:
+`FOLHA_EMAIL_HOST` = `smtp.resend.com`, `FOLHA_EMAIL_PORTA` = `2587`, `FOLHA_EMAIL_USUARIO` = `resend`,
+`FOLHA_EMAIL_SENHA` = a chave de API criada no Resend, `FOLHA_EMAIL_REMETENTE` = um endereço do
+domínio verificado no Resend. Para entrar com o seu e-mail, ponha `DJANGO_SUPERUSER_EMAIL`.
+Sem `FOLHA_EMAIL_HOST` o sistema não oferece e-mail.
+
 Cada `git push` na `main` atualiza o site sozinho. O sistema cria as tabelas, o primeiro usuário e
 **fecha a API pública do Supabase** (RLS ligado e sem acesso para `anon`/`authenticated`), para
 ninguém ler os dados por fora. Os certificados A1 ficam guardados dentro do banco, porque o disco

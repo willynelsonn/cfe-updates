@@ -1,10 +1,19 @@
-"""Login com bloqueio após tentativas erradas (proteção contra adivinhação de senha)."""
+"""Entrada no site: bloqueio após tentativas erradas e recuperação de senha por e-mail."""
 
 from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.shortcuts import redirect
+
+PEDIDOS_DE_SENHA_POR_HORA = 5
+
+
+def email_ligado() -> bool:
+    """Sem servidor configurado o Django finge que mandou; as telas não podem oferecer e-mail."""
+    return not settings.EMAIL_BACKEND.endswith("dummy.EmailBackend")
 
 
 def ip_do_cliente(request) -> str:
@@ -19,7 +28,11 @@ def _chaves(request, usuario: str) -> list[str]:
 class LoginComBloqueioForm(AuthenticationForm):
     def clean_username(self):
         usuario = self.cleaned_data.get("username", "")
-        return usuario.lower() if "@" in usuario else usuario  # a dona entra com o e-mail, em qualquer caixa
+        if "@" not in usuario:
+            return usuario
+        # Vale o e-mail da conta (gestor e clientes), em qualquer caixa. E-mail repetido não escolhe ninguém.
+        contas = list(User.objects.filter(email__iexact=usuario).values_list("username", flat=True)[:2])
+        return contas[0] if len(contas) == 1 else usuario.lower()
 
     def clean(self):
         usuario = self.data.get("username", "")
@@ -45,5 +58,32 @@ class LoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def form_valid(self, form):
-        cache.delete_many(_chaves(self.request, form.cleaned_data.get("username", "")))
+        cache.delete_many(_chaves(self.request, form.data.get("username", "")))
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(email_ligado=email_ligado(), **kwargs)
+
+
+class PedirSenhaView(auth_views.PasswordResetView):
+    """Manda o link para trocar a senha. A resposta é a mesma exista ou não a conta."""
+
+    template_name = "portal/senha.html"
+    email_template_name = "portal/senha_email.txt"
+    subject_template_name = "portal/senha_assunto.txt"
+    extra_context = {"titulo": "Esqueci minha senha", "botao": "Mandar o link",
+                     "texto": "Digite o e-mail da sua conta. Mandamos um link para você criar outra senha."}
+
+    def dispatch(self, request, *args, **kwargs):
+        if not email_ligado():
+            return redirect("login")
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        chave = f"senha:ip:{ip_do_cliente(self.request)}"
+        pedidos = cache.get(chave, 0) + 1
+        cache.set(chave, pedidos, 3600)
+        if pedidos > PEDIDOS_DE_SENHA_POR_HORA:
+            form.add_error(None, "Muitos pedidos seguidos. Aguarde 1 hora e tente de novo.")
+            return self.form_invalid(form)
         return super().form_valid(form)

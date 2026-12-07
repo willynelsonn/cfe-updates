@@ -239,7 +239,8 @@ EMAIL_HOST = os.environ.get("FOLHA_EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("FOLHA_EMAIL_PORTA", "587"))
 EMAIL_HOST_USER = os.environ.get("FOLHA_EMAIL_USUARIO", "")
 EMAIL_HOST_PASSWORD = os.environ.get("FOLHA_EMAIL_SENHA", "")
-EMAIL_USE_TLS, EMAIL_USE_SSL = EMAIL_PORT == 587, EMAIL_PORT == 465
+# 2587 e 2465 são as portas alternativas: o Render grátis bloqueia 465 e 587.
+EMAIL_USE_TLS, EMAIL_USE_SSL = EMAIL_PORT in (587, 2525, 2587), EMAIL_PORT in (465, 2465)
 EMAIL_TIMEOUT = 10
 EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
                  else "django.core.mail.backends.dummy.EmailBackend")

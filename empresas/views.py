@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
 
+from config.seguranca import email_ligado
 from folha.models import criar_rubricas_padrao
 
 from .acesso import eh_escritorio
@@ -123,6 +124,7 @@ def convidar(request, pk):
     texto = f"Olá! Este é o seu link para entrar no portal da {empresa.razao_social} (vale por 7 dias): {link}"
     return render(request, "empresas/convite_link.html", {
         "empresa": empresa, "link": link, "whatsapp": "https://wa.me/?text=" + quote(texto), "codigo": codigo,
+        "email_ligado": email_ligado(),
     })
 
 
@@ -136,6 +138,9 @@ def convite_email(request, pk):
     convite = Convite.pelo_codigo(codigo)
     if convite is None or convite.empresa_id != empresa.pk:
         raise Http404
+    if not email_ligado():
+        messages.error(request, "O envio de e-mail não está configurado: nada foi mandado. Gere outro convite e mande pelo WhatsApp.")
+        return redirect("empresas:lista")
     email = request.POST.get("email", "").strip()
     try:
         validate_email(email)

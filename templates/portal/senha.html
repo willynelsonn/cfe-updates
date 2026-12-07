@@ -1,0 +1,26 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<h1>{{ titulo }}</h1>
+{% if validlink == False %}
+  <p class="muted">Este link já foi usado ou venceu. <a href="{% url 'password_reset' %}">Pedir outro</a></p>
+{% else %}
+  <p class="muted" style="margin:0 0 18px">{{ texto }}</p>
+  {% if form %}
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg error" role="alert"><div>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div></div>{% endif %}
+    <div class="form-grid">
+      {% for campo in form %}
+      <div class="campo {% if campo.errors %}tem-erro{% endif %}">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% for e in campo.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <button class="btn primario grande" type="submit" style="width:100%;margin-top:20px">{{ botao }}</button>
+  </form>
+  {% endif %}
+{% endif %}
+<p class="muted" style="text-align:center"><a href="{% url 'login' %}">Voltar para entrar</a></p>
+{% endblock %}
