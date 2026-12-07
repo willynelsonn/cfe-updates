@@ -16,7 +16,7 @@ from django.utils import timezone
 from pessoal.models import Funcionario
 
 from . import calculo as c
-from .models import Competencia, Ferias, Guia
+from .models import Competencia, Convencao, Ferias, Guia
 from .tabelas import tabela_atualizada, tabelas_do_ano
 
 CRITICO, ATENCAO, INFO = "critico", "atencao", "info"
@@ -235,6 +235,8 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
                 "CLT art. 459, §1º", reverse("folha:competencia", args=[comp.pk]), "Ajustar data",
             ))
 
+    alertas += _convencoes(empresa, hoje)
+
     # --- Guias -----------------------------------------------------------------
     for g in Guia.objects.filter(empresa=empresa).exclude(status="paga").select_related("competencia"):
         if g.vencimento < hoje:
@@ -252,6 +254,34 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
             ))
 
     return sorted(alertas, key=lambda a: a.ordem)
+
+
+def _convencoes(empresa, hoje: date) -> list[Alerta]:
+    """Só sobre o que o escritório cadastrou: sem convenção cadastrada, nenhum aviso."""
+    convencoes = list(Convencao.objects.filter(empresa=empresa))
+    url, saida = reverse("folha:convencoes"), []
+    ultimas: dict[str, Convencao] = {}
+    for conv in convencoes:  # já vêm da vigência mais longa para a mais curta
+        ultimas.setdefault(conv.cnpj_sindicato or conv.sindicato, conv)
+    for conv in ultimas.values():
+        if conv.vigencia_fim <= hoje + timedelta(days=60):
+            verbo = "venceu" if conv.vigencia_fim < hoje else "vence"
+            saida.append(Alerta(
+                ATENCAO, f"Convenção coletiva {verbo} em {conv.vigencia_fim:%d/%m/%Y}",
+                f"{conv.sindicato}. Procure a nova no Mediador.", "CLT art. 614, §3º", url, "Ver convenções",
+            ))
+    pisos = [v.piso for v in convencoes
+             if v.conferir_piso and v.piso and v.vigencia_inicio <= hoje <= v.vigencia_fim]
+    if pisos:
+        piso = min(pisos)  # com mais de um sindicato, o menor evita alarme falso
+        for f in Funcionario.objects.filter(empresa=empresa, data_desligamento__isnull=True, salario__lt=piso):
+            saida.append(Alerta(
+                ATENCAO, f"{f.nome}: salário abaixo do piso da convenção",
+                f"Piso cadastrado R$ {f'{piso:.2f}'.replace('.', ',')}. Confira jornada reduzida e aprendizagem antes de reajustar.",
+                "Constituição Federal, art. 7º, V; CLT art. 611", reverse("pessoal:detalhe", args=[f.pk]),
+                "Abrir funcionário",
+            ))
+    return saida
 
 
 def problemas_ferias(fe: Ferias) -> list[tuple[str, str, str, str]]:

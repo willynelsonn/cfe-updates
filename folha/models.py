@@ -1,9 +1,10 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 from django.db import models
 
-from empresas.models import Empresa
+from empresas.models import Empresa, _storage_privado
 from pessoal.models import Funcionario
 
 
@@ -476,3 +477,39 @@ class Guia(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} {self.competencia}"
+
+
+def _caminho_convencao(instance, filename):
+    return f"convencoes/empresa_{instance.empresa_id}/{uuid4().hex}.pdf"
+
+
+class Convencao(models.Model):
+    """Convenção ou acordo coletivo que o escritório achou no Mediador (MTE). Não muda nenhum cálculo."""
+
+    MESES = [(i, n) for i, n in enumerate((
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro",
+        "Novembro", "Dezembro"), 1)]
+
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, related_name="convencoes")
+    sindicato = models.CharField("sindicato dos trabalhadores", max_length=150)
+    cnpj_sindicato = models.CharField("CNPJ do sindicato", max_length=18, blank=True)
+    registro = models.CharField("número de registro no MTE", max_length=30, blank=True)
+    vigencia_inicio = models.DateField("vale de")
+    vigencia_fim = models.DateField("vale até")
+    data_base = models.PositiveSmallIntegerField("mês da data-base", choices=MESES, null=True, blank=True)
+    piso = models.DecimalField("menor piso salarial (R$ por mês)", max_digits=12, decimal_places=2,
+                               null=True, blank=True)
+    conferir_piso = models.BooleanField(
+        "avisar salário abaixo do piso", default=False,
+        help_text="Ligue só depois de conferir o piso no documento. Não considera jornada reduzida nem aprendiz.",
+    )
+    observacoes = models.TextField("observações", blank=True)
+    arquivo = models.FileField("PDF da convenção", storage=_storage_privado, upload_to=_caminho_convencao, blank=True)
+
+    class Meta:
+        ordering = ["-vigencia_fim", "-pk"]
+        verbose_name = "convenção coletiva"
+        verbose_name_plural = "convenções coletivas"
+
+    def __str__(self):
+        return f"{self.sindicato} ({self.vigencia_inicio:%m/%Y} a {self.vigencia_fim:%m/%Y})"

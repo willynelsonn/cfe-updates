@@ -2,15 +2,17 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponse
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
 
+from empresas.acesso import eh_escritorio
 from empresas.mixins import EmpresaRequiredMixin
+from empresas.validators import formatar_cnpj
 from esocial.servico import (
     ErroESocial,
     data_pagamento_padrao,
@@ -20,14 +22,15 @@ from esocial.servico import (
     tentar_processar,
 )
 from pessoal.models import Funcionario
+from pessoal.views import EscritorioMixin
 from portal.aprovacao import aprovar, contexto, iniciais, pedido_em_aberto
 
 from . import calculo as c
 from .conformidade import problemas_ferias, proximo_periodo_aquisitivo
 from .custo import aliquota_encargos, custo_mensal, custos_da_empresa, liquido_estimado
-from .forms import CompetenciaForm, FechamentoForm, FeriasForm, LancamentoForm, RescisaoForm, RubricaForm
+from .forms import CompetenciaForm, ConvencaoForm, FechamentoForm, FeriasForm, LancamentoForm, RescisaoForm, RubricaForm
 from .guias import atualizar_guias, emitir_darf
-from .models import Competencia, Ferias, Guia, Holerite, Lancamento, Rescisao, Rubrica, criar_rubricas_padrao
+from .models import Competencia, Convencao, Ferias, Guia, Holerite, Lancamento, Rescisao, Rubrica, criar_rubricas_padrao
 from .rescisao import REGRAS, ErroRescisao, calcular_rescisao, problemas_rescisao
 from .servico import ErroCalculo, calcular_competencia, calcular_ferias, resumo_encargos
 from .tabelas import tabela_atualizada, tabelas_do_ano
@@ -674,3 +677,67 @@ def _query_com(request, **extra):
     for k, v in extra.items():
         q[k] = v
     return q.urlencode()
+
+
+# ---------------------------------------------------------------------------
+# Convenções coletivas
+# ---------------------------------------------------------------------------
+# O Mediador recusa acesso por programa: o sistema leva a pessoa até lá e guarda o que ela achar.
+MEDIADOR = "https://www3.mte.gov.br/sistemas/mediador/ConsultarInstColetivo"
+
+
+class ConvencaoListView(EmpresaRequiredMixin, ListView):
+    model = Convencao
+    template_name = "folha/convencoes.html"
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), "mediador": MEDIADOR, "hoje": timezone.localdate(),
+                "cnpj_sindicato": formatar_cnpj(self.empresa.cnpj_sindicato)}
+
+
+class ConvencaoFormMixin(EscritorioMixin):
+    model = Convencao
+    form_class = ConvencaoForm
+    template_name = "form.html"
+    success_url = reverse_lazy("folha:convencoes")
+
+    def form_valid(self, form):
+        antigo = form.initial.get("arquivo")
+        form.instance.empresa = self.empresa
+        resposta = super().form_valid(form)
+        if antigo and antigo.name != self.object.arquivo.name:
+            self.object.arquivo.storage.delete(antigo.name)
+        messages.success(self.request, "Convenção salva.")
+        return resposta
+
+
+class ConvencaoCreateView(ConvencaoFormMixin, CreateView):
+    extra_context = {"titulo": "Nova convenção coletiva"}
+
+    def get_initial(self):
+        return {"cnpj_sindicato": formatar_cnpj(self.empresa.cnpj_sindicato)}
+
+
+class ConvencaoUpdateView(ConvencaoFormMixin, UpdateView):
+    extra_context = {"titulo": "Editar convenção coletiva"}
+
+
+@login_required
+@user_passes_test(eh_escritorio)
+@require_POST
+def convencao_excluir(request, pk):
+    conv = get_object_or_404(Convencao, pk=pk, empresa=request.empresa)
+    if conv.arquivo:
+        conv.arquivo.delete(save=False)
+    conv.delete()
+    messages.success(request, "Convenção excluída.")
+    return redirect("folha:convencoes")
+
+
+@login_required
+def convencao_pdf(request, pk):
+    conv = get_object_or_404(Convencao, pk=pk, empresa=request.empresa)
+    if not conv.arquivo:
+        raise Http404
+    return FileResponse(conv.arquivo.open("rb"), as_attachment=True, content_type="application/pdf",
+                        filename=f"convencao-{conv.vigencia_inicio:%Y}-{conv.pk}.pdf")

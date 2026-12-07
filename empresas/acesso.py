@@ -22,7 +22,7 @@ ROTAS_DO_SISTEMA = {
         "competencias", "competencia_nova", "competencia", "competencia_editar", "lancamento_novo",
         "lancamento_excluir", "calcular", "holerites_impressao", "holerite", "decimo_terceiro", "ferias",
         "ferias_nova", "ferias_detalhe", "ferias_documento", "rescisoes", "rescisao_nova", "rescisao_detalhe",
-        "rescisao_trct", "custos", "simulador", "relatorios", "relatorio")),
+        "rescisao_trct", "custos", "simulador", "relatorios", "relatorio", "convencoes", "convencao_pdf")),
 }
 # Só depois que o escritório libera o envio ao eSocial.
 ROTAS_DE_ENVIO = {

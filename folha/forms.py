@@ -2,11 +2,13 @@ from datetime import date, timedelta
 
 from django import forms
 
+from empresas.validators import cnpj_valido, normalizar_cnpj
 from pessoal.models import Funcionario
+from portal.anexos import tipo_do_arquivo
 
 from . import calculo as c
 from .conformidade import CRITICO, problemas_ferias
-from .models import Competencia, Ferias, Lancamento, Rubrica
+from .models import Competencia, Convencao, Ferias, Lancamento, Rubrica
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -170,3 +172,37 @@ class RescisaoForm(forms.ModelForm):
         self.instance.data_pagamento = self.cleaned_data["data_pagamento"]
         self.instance.tipo_aviso = self.cleaned_data["tipo_aviso"]
         return super().save(commit)
+
+
+class ConvencaoForm(forms.ModelForm):
+    arquivo = forms.FileField(label="PDF da convenção", required=False, help_text="Só PDF, até 5 MB.",
+                              widget=forms.FileInput(attrs={"accept": "application/pdf"}))
+    piso = forms.DecimalField(label="Menor piso salarial (R$ por mês)", required=False, min_value=0, max_digits=12,
+                              decimal_places=2, localize=True, widget=forms.TextInput(attrs={"inputmode": "decimal"}))
+
+    class Meta:
+        model = Convencao
+        fields = ["sindicato", "cnpj_sindicato", "registro", "vigencia_inicio", "vigencia_fim", "data_base", "piso",
+                  "conferir_piso", "observacoes", "arquivo"]
+        widgets = {"vigencia_inicio": DATA, "vigencia_fim": DATA, "observacoes": forms.Textarea(attrs={"rows": 4})}
+
+    def clean_cnpj_sindicato(self):
+        cnpj = normalizar_cnpj(self.cleaned_data.get("cnpj_sindicato", ""))
+        if cnpj and not cnpj_valido(cnpj):
+            raise forms.ValidationError("CNPJ do sindicato inválido.")
+        return cnpj
+
+    def clean_arquivo(self):
+        arquivo = self.cleaned_data.get("arquivo")
+        if "arquivo" in self.files and tipo_do_arquivo(arquivo) != "application/pdf":
+            raise forms.ValidationError("Envie o PDF da convenção.")
+        return arquivo
+
+    def clean(self):
+        dados = super().clean()
+        inicio, fim = dados.get("vigencia_inicio"), dados.get("vigencia_fim")
+        if inicio and fim and fim < inicio:
+            self.add_error("vigencia_fim", "O fim não pode ser antes do começo.")
+        if dados.get("conferir_piso") and not dados.get("piso"):
+            self.add_error("piso", "Informe o piso para ligar o aviso.")
+        return dados

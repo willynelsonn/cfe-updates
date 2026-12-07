@@ -225,6 +225,10 @@ Em Empresas, editar, há duas opções, desligadas no começo:
 
 Deixe o "envio automático" da empresa ligado: é ele que põe os lançamentos na fila do eSocial (desligado, admissão, férias e rescisão não geram evento). Com a primeira opção ligada e a segunda desligada, nada daquela empresa vai sozinho, nem o que o escritório lançar: fica na fila e o escritório envia em eSocial, "Enviar e atualizar". Empresas, certificado, rubricas, guias, cancelamentos, importação e convites ficam só com o escritório.
 
+## Convenções coletivas
+
+Menu Mais, "Convenções coletivas". O Mediador (MTE) recusa acesso por programa, então a busca é manual: o sistema abre o Mediador, mostra o CNPJ do sindicato e guarda o que você achar (PDF, vigência, data-base, piso). Avisa quando a vigência vence em 60 dias. O aviso de salário abaixo do piso vem desligado em cada convenção. Nada aqui muda o cálculo da folha.
+
 ## Relatórios
 
 Menu **Relatórios**: todos podem ser impressos, salvos em PDF (Imprimir › Salvar como PDF) ou

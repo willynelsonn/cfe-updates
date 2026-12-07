@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Convenções coletivas{% endblock %}
+{% block content %}
+<div class="topo"><h1>Convenções coletivas</h1>{% if escritorio %}<a class="btn primario" href="{% url 'folha:convencao_nova' %}">Nova convenção</a>{% endif %}</div>
+{% if escritorio %}
+<div class="card">
+  <p style="margin:0 0 10px">A busca é feita no Mediador, do Ministério do Trabalho. Abra, pesquise, baixe o PDF e cadastre aqui.</p>
+  <p style="margin:0 0 12px">{% if empresa_ativa.cnpj_sindicato %}CNPJ do sindicato desta empresa: <strong style="user-select:all">{{ cnpj_sindicato }}</strong>{% else %}Esta empresa está sem o CNPJ do sindicato no cadastro.{% endif %}{% if empresa_ativa.uf %} · UF: <strong>{{ empresa_ativa.uf }}</strong>{% endif %}</p>
+  <a class="btn" href="{{ mediador }}" target="_blank" rel="noopener noreferrer">Abrir o Mediador</a>
+</div>
+{% endif %}
+<div class="tabela"><table>
+  <thead><tr><th>Sindicato</th><th>Vigência</th><th>Data-base</th><th>Piso</th><th></th></tr></thead>
+  <tbody>
+  {% for c in object_list %}
+    <tr>
+      <td><strong>{{ c.sindicato }}</strong>{% if c.registro %}<br><span class="muted">Registro {{ c.registro }}</span>{% endif %}{% if c.observacoes %}<br><span class="muted">{{ c.observacoes|linebreaksbr }}</span>{% endif %}</td>
+      <td>{{ c.vigencia_inicio|date:"d/m/Y" }} a {{ c.vigencia_fim|date:"d/m/Y" }}{% if c.vigencia_fim < hoje %} <span class="tag rejeitado">Vencida</span>{% endif %}</td>
+      <td>{{ c.get_data_base_display|default:"" }}</td>
+      <td>{% if c.piso %}R$ {{ c.piso|floatformat:"2g" }}{% endif %}</td>
+      <td class="acoes">
+        {% if c.arquivo %}<a class="btn pequeno" href="{% url 'folha:convencao_pdf' c.pk %}">Baixar PDF</a>{% endif %}
+        {% if escritorio %}<a class="btn pequeno" href="{% url 'folha:convencao_editar' c.pk %}">Editar</a>
+        <form class="inline" method="post" action="{% url 'folha:convencao_excluir' c.pk %}" data-confirmar="Excluir esta convenção e o PDF dela?">{% csrf_token %}<button class="btn pequeno perigo">Excluir</button></form>{% endif %}
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="muted">Nenhuma convenção cadastrada.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

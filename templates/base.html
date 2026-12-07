@@ -50,6 +50,7 @@
             <a href="{% url 'folha:decimo_terceiro' %}" class="{% if nome == 'decimo_terceiro' %}ativo{% endif %}">{% icone "presente" %} 13º salário</a>
             {% if escritorio %}<a href="{% url 'esocial:guia' %}" class="{% if nome == 'guia' %}ativo{% endif %}">{% icone "recibo" %} DCTFWeb e FGTS</a>{% endif %}
             <a href="{% url 'pessoal:cargos' %}" class="{% if nome == 'cargos' %}ativo{% endif %}">{% icone "maleta" %} Cargos</a>
+            <a href="{% url 'folha:convencoes' %}" class="{% if nome|slice:':7' == 'convenc' %}ativo{% endif %}">{% icone "lista" %} Convenções coletivas</a>
             {% if escritorio %}<a href="{% url 'folha:rubricas' %}" class="{% if nome|slice:':7' == 'rubrica' %}ativo{% endif %}">{% icone "lista" %} Rubricas</a>
             <a href="{% url 'empresas:lista' %}" class="{% if ns == 'empresas' %}ativo{% endif %}">{% icone "predio" %} Empresas</a>
             <a href="{% url 'admin:index' %}">{% icone "engrenagem" %} Administração</a>{% endif %}
@@ -116,6 +117,7 @@
     <a href="{% url 'folha:simulador' %}">{% icone "calculadora" %} Simulador de contratação</a>
     <a href="{% url 'folha:relatorios' %}">{% icone "lista" %} Relatórios</a>
     <a href="{% url 'pessoal:cargos' %}">{% icone "maleta" %} Cargos</a>
+    <a href="{% url 'folha:convencoes' %}">{% icone "lista" %} Convenções coletivas</a>
     {% if ve_esocial %}<div class="sec">Governo e configurações</div>
     <a href="{% url 'esocial:eventos' %}">{% icone "enviar" %} eSocial</a>{% endif %}
     {% if escritorio %}
