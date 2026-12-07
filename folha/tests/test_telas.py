@@ -238,7 +238,7 @@ class AutomacaoTest(TestCase):
 
     def test_situacao_json(self):
         dados = self.client.get(reverse("esocial:situacao_json")).json()
-        self.assertEqual(set(dados), {"pendentes", "enviados", "aceitos", "problemas", "lotes_aguardando"})
+        self.assertEqual(set(dados), {"pendentes", "enviados", "aceitos", "problemas", "lotes_aguardando", "pausado"})
         self.assertIn("lotes_enviados", self.client.post(reverse("esocial:processar_json")).json())
 
 
