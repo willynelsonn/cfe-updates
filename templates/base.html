@@ -80,7 +80,7 @@
                  data-recarregar="{% block recarregar %}0{% endblock %}">
               <span class="texto">Verificando eSocial…</span>
             </div>
-            <p class="dica" style="margin-top:10px">Enquanto o sistema estiver aberto, a fila do eSocial é enviada e consultada sozinha.</p>
+            <p class="dica" style="margin-top:10px">{% if empresa_ativa.envia_sozinho %}Enquanto o sistema estiver aberto, a fila do eSocial é enviada e consultada sozinha.{% else %}O envio desta empresa é manual: abra os eventos e clique em Enviar e atualizar.{% endif %}</p>
             <a class="btn pequeno" href="{% url 'esocial:eventos' %}">Abrir eventos</a>
           </div>
         </div>

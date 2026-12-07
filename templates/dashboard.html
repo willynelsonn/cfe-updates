@@ -155,9 +155,9 @@
     <ul class="lista-valores">
       <li><i style="background:var(--warn-line)"></i><span>Na fila</span><span></span><span class="num">{{ fila.pendentes }}</span></li>
       <li><i style="background:var(--s2)"></i><span>Com o governo</span><span></span><span class="num">{{ fila.enviados }}</span></li>
-      <li><i style="background:var(--err-line)"></i><span>Com erro</span><span></span><span class="num">{% if fila.problemas %}<a href="{% url 'esocial:eventos' %}?status=rejeitado">{{ fila.problemas }}</a>{% else %}0{% endif %}</span></li>
+      <li><i style="background:var(--err-line)"></i><span>Com erro</span><span></span><span class="num">{% if fila.problemas and ve_esocial %}<a href="{% url 'esocial:eventos' %}?status=rejeitado">{{ fila.problemas }}</a>{% else %}{{ fila.problemas }}{% endif %}</span></li>
     </ul>
-    <a class="btn pequeno" style="margin-top:12px" href="{% url 'esocial:eventos' %}">Abrir eSocial</a>
+    {% if ve_esocial %}<a class="btn pequeno" style="margin-top:12px" href="{% url 'esocial:eventos' %}">Abrir eSocial</a>{% endif %}
   </div>
 </section>
 

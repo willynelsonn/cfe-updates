@@ -223,7 +223,7 @@ Em Empresas, editar, há duas opções, desligadas no começo:
 - **Cliente usa o sistema completo**: quem foi convidado lança funcionários, cargos, folha (calcular), férias, rescisão e vê holerites e relatórios, só das empresas dele.
 - **Cliente pode enviar ao eSocial**: ligue depois de enviar o primeiro mês. Permite fechar a folha e enviar; pode ser desligada a qualquer momento.
 
-Com a primeira ligada e a segunda desligada, nada daquela empresa vai sozinho ao eSocial: fica na fila e o escritório envia em eSocial, "Enviar e atualizar". Empresas, certificado, rubricas, guias, cancelamentos, importação e convites ficam só com o escritório.
+Deixe o "envio automático" da empresa ligado: é ele que põe os lançamentos na fila do eSocial (desligado, admissão, férias e rescisão não geram evento). Com a primeira opção ligada e a segunda desligada, nada daquela empresa vai sozinho, nem o que o escritório lançar: fica na fila e o escritório envia em eSocial, "Enviar e atualizar". Empresas, certificado, rubricas, guias, cancelamentos, importação e convites ficam só com o escritório.
 
 ## Relatórios
 
