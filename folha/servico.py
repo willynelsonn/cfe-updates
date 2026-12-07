@@ -215,7 +215,8 @@ def _folha_mensal(
         d.add(rub["insalubridade"], funcionario.insalubridade,
               tab.salario_minimo * funcionario.insalubridade / 100 * dias / 30)
 
-    divisor = c.divisor_horas(funcionario.horas_semanais)
+    # Mês em que o limite muda: vale o do fim do mês (hora extra a favor do funcionário). A confirmar.
+    divisor = c.divisor_horas(funcionario.horas_semanais, competencia.fim)
     valor_hora = (salario + (salario * Decimal("0.30") if funcionario.periculosidade else 0)) / divisor
     d.memoria["divisor_horas"] = str(divisor)
     d.memoria["valor_hora"] = str(c.r2(valor_hora))

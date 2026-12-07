@@ -27,6 +27,7 @@ def funcionario(emp, **kw) -> Funcionario:
     cargo, _ = Cargo.objects.get_or_create(empresa=emp, nome="Padeiro", defaults={"cbo": "848305"})
     dados = dict(
         empresa=emp,
+        horas_semanais=Decimal("44"),  # cenários antes de 16/12/2026
         matricula="0001",
         nome="Maria da Silva",
         cpf="529.982.247-25",

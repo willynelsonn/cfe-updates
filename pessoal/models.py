@@ -108,10 +108,10 @@ class Funcionario(models.Model):
     salario = models.DecimalField("salário mensal", max_digits=12, decimal_places=2)
     tipo_contrato = models.PositiveSmallIntegerField(choices=TIPO_CONTRATO, default=1)
     data_termino = models.DateField("término do contrato", null=True, blank=True)
-    horas_semanais = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("44"))
+    horas_semanais = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("42"))
     tipo_jornada = models.PositiveSmallIntegerField(choices=TIPO_JORNADA, default=3)
     descricao_jornada = models.CharField(
-        "descrição da jornada", max_length=200, default="Segunda a sexta 08:00-17:00 (1h intervalo), sábado 08:00-12:00"
+        "descrição da jornada", max_length=200, default="Segunda a sexta 08:00-17:24 (1h intervalo)"
     )
     insalubridade = models.PositiveSmallIntegerField(choices=INSALUBRIDADE, default=0)
     periculosidade = models.BooleanField(default=False, help_text="Adicional de 30% sobre o salário-base")

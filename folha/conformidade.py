@@ -105,6 +105,15 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
         ))
 
     # --- Funcionários -----------------------------------------------------
+    # O cadastro não diz quantos dias a pessoa trabalha: o lembrete vale para a empresa toda, no período da virada.
+    if (date(2026, 11, 16) <= hoje <= date(2027, 2, 15)
+            and Funcionario.objects.filter(empresa=empresa, data_desligamento__isnull=True).exists()):
+        alertas.append(Alerta(
+            ATENCAO, "Fim da escala 6x1: 2 dias de descanso por semana a partir de 16/12/2026",
+            "Confira a escala de cada funcionário. Um dos dias é de preferência o domingo. "
+            "Cláusula de convenção que contrarie a regra nova perde o efeito.",
+            "EC 141/2026, arts. 1º, 3º e 10",
+        ))
     aceitas = set(Evento.objects.filter(empresa=empresa, tipo="S-2200").exclude(
         status__in=["erro", "rejeitado"]).values_list("chave", flat=True))
     for f in Funcionario.objects.filter(empresa=empresa, data_desligamento__isnull=True).select_related("cargo"):
@@ -119,19 +128,28 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
                 "CLT art. 41 e art. 47 (multa por empregado não registrado); Portaria MTP 671/2021",
                 url, "Abrir funcionário",
             ))
-        minimo = tab.salario_minimo * Decimal(f.horas_semanais) / 44
+        maxima = c.jornada_maxima(hoje)
+        minimo = tab.salario_minimo * min(Decimal(f.horas_semanais), maxima) / maxima
         if f.salario < c.r2(minimo):
             alertas.append(Alerta(
                 CRITICO, f"{f.nome}: salário abaixo do mínimo",
                 f"R$ {f.salario} para {f.horas_semanais}h semanais; mínimo proporcional R$ {c.r2(minimo)}.",
                 "Constituição Federal, art. 7º, IV; OJ 358 da SDI-1/TST", url, "Corrigir salário",
             ))
-        if f.horas_semanais > 44:
+        ajuste = ("Ajuste as horas e o horário no cadastro (o sistema avisa o eSocial). O salário não pode diminuir. "
+                  "Exceção do art. 8º (nível superior com salário alto): confira antes.")
+        if f.horas_semanais > maxima:
             alertas.append(Alerta(
-                CRITICO, f"{f.nome}: jornada contratual acima de 44h semanais",
-                "A duração normal do trabalho não pode passar de 44 horas por semana.",
-                "Constituição Federal, art. 7º, XIII", url, "Corrigir jornada",
+                CRITICO, f"{f.nome}: jornada contratual acima de {maxima}h semanais", ajuste,
+                "Constituição Federal, art. 7º, XIII; EC 141/2026, arts. 2º e 6º", url, "Corrigir jornada",
             ))
+        else:
+            for inicio, limite in ((c.INICIO_42H, 42), (c.INICIO_40H, 40)):
+                if f.horas_semanais > limite and 0 < (inicio - hoje).days <= 60:
+                    alertas.append(Alerta(
+                        ATENCAO, f"{f.nome}: jornada passa a ter limite de {limite}h em {inicio:%d/%m/%Y}", ajuste,
+                        "EC 141/2026, arts. 2º e 6º", url, "Ajustar jornada",
+                    ))
         idade = _idade(f.data_nascimento, hoje)
         if f.aprendiz and not 14 <= idade < 24:
             alertas.append(Alerta(CRITICO, f"{f.nome}: idade incompatível com aprendizagem",

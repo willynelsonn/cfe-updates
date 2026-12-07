@@ -42,6 +42,7 @@ sistema mostra uma prévia dos valores para conferência.
 
 Pesquisei a regra vigente, mas estes itens não puderam ser conferidos no texto oficial a partir do ambiente onde o sistema foi feito:
 
+- **Fim da escala 6x1 (EC 141/2026):** o DSR sobre horas extras continua contando o sábado como dia útil; a emenda não diz se o segundo dia de descanso entra na conta. Em dezembro de 2026 o divisor usado no mês inteiro é 210. O salário mínimo proporcional passa a ser calculado sobre 42h. Os dias 16/12/2026 e 16/12/2027 são contagem do sistema.
 - Rubricas de férias da NT S-1.3 04/2025: adiantamento **1015**, gozo **1016/1017** e compensação **9221**, além das incidências escolhidas para elas (`folha/models.py`, `RUBRICAS_PADRAO`).
 - Abono pecuniário com natureza **1023** e incidência de IRRF **74** (isento).
 - Rescisão: naturezas **6006/6007** (férias indenizadas), **6129** (art. 479) e **9299** (desconto de aviso), e incidência de IRRF **73** para verbas indenizatórias. As naturezas 6000 a 6003 foram conferidas na Tabela 03.

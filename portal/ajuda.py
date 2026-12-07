@@ -110,7 +110,7 @@ TERMOS = {
     "horas_semanais": {
         "titulo": "Horas por semana",
         "o_que_e": "Quantidade de horas de trabalho combinadas por semana.",
-        "como_preencher": "Jornada cheia é 44. Até 30 horas é tempo parcial.",
+        "como_preencher": "A partir de 16/12/2026 a jornada cheia é 42, com 2 dias de descanso por semana. Até 30 horas é tempo parcial.",
         "por_que": "Define tempo parcial no eSocial e o valor da hora.",
     },
     "insalubridade": {

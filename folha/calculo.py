@@ -165,9 +165,20 @@ def dias_uteis_e_dsr(ano: int, mes: int, feriados: int = 0) -> tuple[int, int]:
     return ultimo - dsr, dsr
 
 
-def divisor_horas(horas_semanais: Decimal) -> Decimal:
-    """44h -> 220; 40h -> 200; 36h -> 180 ..."""
-    return (Decimal(horas_semanais) * 5).quantize(Decimal("1"))
+# EC 141/2026 (DOU de 16/10/2026), art. 6º: 42h dois meses depois da publicação e 40h um ano depois disso;
+# art. 10: dois dias de descanso a partir do primeiro marco. Os dias exatos são contagem nossa: a confirmar.
+INICIO_42H = date(2026, 12, 16)
+INICIO_40H = date(2027, 12, 16)
+
+
+def jornada_maxima(dia: date) -> int:
+    """Máximo de horas por semana em vigor na data."""
+    return 40 if dia >= INICIO_40H else 42 if dia >= INICIO_42H else 44
+
+
+def divisor_horas(horas_semanais: Decimal, dia: date) -> Decimal:
+    """44h -> 220; 42h -> 210; 40h -> 200. Contrato acima do máximo da data conta pelo máximo."""
+    return (min(Decimal(horas_semanais), Decimal(jornada_maxima(dia))) * 5).quantize(Decimal("1"))
 
 
 def aviso_previo_dias(admissao: date, desligamento: date) -> int:
