@@ -7,7 +7,7 @@
     <div class="subtitulo">{{ regra.descricao }} · último dia {{ r.data_desligamento|date:"d/m/Y" }}{% if r.data_projetada != r.data_desligamento %} · com a projeção do aviso, o contrato termina em {{ r.data_projetada|date:"d/m/Y" }}{% endif %}</div></div>
   <div class="acoes">
     <a class="btn" href="{% url 'folha:rescisao_trct' r.pk %}" target="_blank" title="Termo de rescisão para o empregado assinar">{% icone "imprimir" %} Imprimir TRCT</a>
-    {% if r.status != 'cancelada' %}<form class="inline" method="post" action="{% url 'folha:rescisao_cancelar' r.pk %}" data-confirmar="Cancelar esta rescisão? O funcionário volta a ficar ativo.">{% csrf_token %}<button class="btn perigo" title="Desfaz o desligamento (só antes de o eSocial receber)">Cancelar rescisão</button></form>{% endif %}
+    {% if r.status != 'cancelada' and escritorio %}<form class="inline" method="post" action="{% url 'folha:rescisao_cancelar' r.pk %}" data-confirmar="Cancelar esta rescisão? O funcionário volta a ficar ativo.">{% csrf_token %}<button class="btn perigo" title="Desfaz o desligamento (só antes de o eSocial receber)">Cancelar rescisão</button></form>{% endif %}
   </div>
 </div>
 {% for t, d, b in problemas %}<div class="alerta critico" style="margin-bottom:12px"><span class="ic">{% icone "alerta" %}</span><div class="t">{{ t }}</div><div class="d">{{ d }}</div><div class="lei">Base legal: {{ b }}</div></div>{% endfor %}

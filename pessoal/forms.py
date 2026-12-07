@@ -15,9 +15,11 @@ class CargoForm(forms.ModelForm):
 
 
 class FuncionarioForm(forms.ModelForm):
-    def __init__(self, *args, empresa=None, **kwargs):
+    def __init__(self, *args, empresa=None, escritorio=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.empresa = empresa
+        if not escritorio:
+            del self.fields["esocial_ja_cadastrado"]
         if empresa is not None:
             self.fields["cargo"].queryset = Cargo.objects.filter(empresa=empresa)
         if self.instance.pk:  # edição: a data vai no S-2205/S-2206

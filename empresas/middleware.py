@@ -1,7 +1,8 @@
+from django.contrib import messages
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 
-from .acesso import ROTAS_DA_CLIENTE, eh_escritorio, empresas_do_usuario
+from .acesso import ROTAS_DA_CLIENTE, cliente_pode, eh_escritorio, empresas_do_usuario, usa_sistema
 from .models import Empresa
 
 
@@ -28,15 +29,23 @@ class EmpresaAtivaMiddleware:
 
 
 class PortalMiddleware:
-    """Bloqueio por padrão: quem não é do escritório só abre as rotas do portal."""
+    """Bloqueio por padrão: quem não é do escritório abre o portal e, se liberado, parte do sistema."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        user = getattr(request, "user", None)
-        if user and user.is_authenticated and not eh_escritorio(user) and not request.path.startswith(ROTAS_DA_CLIENTE):
-            if request.method in ("GET", "HEAD"):
-                return redirect("/cliente/")
-            return HttpResponseForbidden("Esta área é do escritório.")
         return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        user = getattr(request, "user", None)
+        if not (user and user.is_authenticated) or eh_escritorio(user) or request.path.startswith(ROTAS_DA_CLIENTE):
+            return None
+        if cliente_pode(request, request.resolver_match.view_name):
+            return None
+        if request.method not in ("GET", "HEAD"):
+            return HttpResponseForbidden("Esta área é do escritório.")
+        if usa_sistema(request.empresa):
+            messages.info(request, "Essa parte fica com o escritório.")
+            return redirect("dashboard")
+        return redirect("/cliente/")

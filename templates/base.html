@@ -34,24 +34,25 @@
       <nav class="pilulas" aria-label="Menu principal" data-pilulas>
         <span class="indicador" aria-hidden="true"></span>
         <a href="{% url 'dashboard' %}" class="{% if nome == 'dashboard' %}ativo{% endif %}">{% icone "inicio" "sm" %}<span>Painel</span>{% if pendencias_criticas %}<span class="badge" title="Pendências legais urgentes">{{ pendencias_criticas }}</span>{% endif %}</a>
-        <a href="{% url 'portal:escritorio_pedidos' %}" class="{% if ns == 'portal' %}ativo{% endif %}">{% icone "recibo" "sm" %}<span>Pedidos</span>{% if pedidos_para_ver %}<span class="badge" title="Pedidos novos das clientes">{{ pedidos_para_ver }}</span>{% endif %}</a>
+        {% if escritorio %}<a href="{% url 'portal:escritorio_pedidos' %}" class="{% if ns == 'portal' %}ativo{% endif %}">{% icone "recibo" "sm" %}<span>Pedidos</span>{% if pedidos_para_ver %}<span class="badge" title="Pedidos novos das clientes">{{ pedidos_para_ver }}</span>{% endif %}</a>
+        {% else %}<a href="{% url 'portal:pedidos' %}">{% icone "recibo" "sm" %}<span>Escritório</span></a>{% endif %}
         <a href="{% url 'folha:competencias' %}" class="{% if ns == 'folha' and nome in 'competencias competencia competencia_nova competencia_editar guias holerite holerites_impressao' %}ativo{% endif %}">{% icone "folha" "sm" %}<span>Folha</span></a>
         <a href="{% url 'pessoal:lista' %}" class="{% if ns == 'pessoal' and nome != 'cargos' and nome != 'cargo_editar' %}ativo{% endif %}">{% icone "pessoas" "sm" %}<span>Pessoas</span></a>
         <a href="{% url 'folha:ferias' %}" class="{% if nome|slice:':6' == 'ferias' %}ativo{% endif %}">{% icone "ferias" "sm" %}<span>Férias</span></a>
         <a href="{% url 'folha:rescisoes' %}" class="{% if nome|slice:':8' == 'rescisao' or nome == 'rescisoes' %}ativo{% endif %}">{% icone "saida" "sm" %}<span>Rescisões</span></a>
         <a href="{% url 'folha:relatorios' %}" class="{% if nome == 'relatorios' or nome == 'relatorio' %}ativo{% endif %}">{% icone "lista" "sm" %}<span>Relatórios</span></a>
-        <a href="{% url 'esocial:eventos' %}" class="{% if ns == 'esocial' and nome != 'guia' %}ativo{% endif %}">{% icone "enviar" "sm" %}<span>eSocial</span></a>
+        {% if ve_esocial %}<a href="{% url 'esocial:eventos' %}" class="{% if ns == 'esocial' and nome != 'guia' %}ativo{% endif %}">{% icone "enviar" "sm" %}<span>eSocial</span></a>{% endif %}
         <div class="mais">
           <button type="button" aria-expanded="false" aria-controls="menu-mais" data-alternar="menu-mais">Mais {% icone "seta" "sm" %}</button>
           <div class="menu-mais" id="menu-mais" role="menu">
             <a href="{% url 'folha:custos' %}" class="{% if nome == 'custos' %}ativo{% endif %}">{% icone "custo" %} Custos da equipe</a>
             <a href="{% url 'folha:simulador' %}" class="{% if nome == 'simulador' %}ativo{% endif %}">{% icone "calculadora" %} Simulador de contratação</a>
             <a href="{% url 'folha:decimo_terceiro' %}" class="{% if nome == 'decimo_terceiro' %}ativo{% endif %}">{% icone "presente" %} 13º salário</a>
-            <a href="{% url 'esocial:guia' %}" class="{% if nome == 'guia' %}ativo{% endif %}">{% icone "recibo" %} DCTFWeb e FGTS</a>
+            {% if escritorio %}<a href="{% url 'esocial:guia' %}" class="{% if nome == 'guia' %}ativo{% endif %}">{% icone "recibo" %} DCTFWeb e FGTS</a>{% endif %}
             <a href="{% url 'pessoal:cargos' %}" class="{% if nome == 'cargos' %}ativo{% endif %}">{% icone "maleta" %} Cargos</a>
-            <a href="{% url 'folha:rubricas' %}" class="{% if nome|slice:':7' == 'rubrica' %}ativo{% endif %}">{% icone "lista" %} Rubricas</a>
+            {% if escritorio %}<a href="{% url 'folha:rubricas' %}" class="{% if nome|slice:':7' == 'rubrica' %}ativo{% endif %}">{% icone "lista" %} Rubricas</a>
             <a href="{% url 'empresas:lista' %}" class="{% if ns == 'empresas' %}ativo{% endif %}">{% icone "predio" %} Empresas</a>
-            {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% icone "engrenagem" %} Administração</a>{% endif %}
+            <a href="{% url 'admin:index' %}">{% icone "engrenagem" %} Administração</a>{% endif %}
           </div>
         </div>
       </nav>
@@ -68,7 +69,7 @@
           </select>
         </form>
         {% endif %}
-        {% if empresa_ativa %}
+        {% if empresa_ativa and ve_esocial %}
         <div class="mais">
           <button class="btn-icone" type="button" aria-label="Situação do eSocial" title="Situação do eSocial" aria-expanded="false" aria-controls="pop-esocial" data-alternar="pop-esocial">
             {% icone "enviar" %}<span class="ponto" data-ponto-esocial></span>
@@ -102,7 +103,8 @@
 
   <nav class="folha-movel" id="folha-movel" aria-label="Menu">
     <a href="{% url 'dashboard' %}" class="{% if nome == 'dashboard' %}ativo{% endif %}">{% icone "inicio" %} Painel</a>
-    <a href="{% url 'portal:escritorio_pedidos' %}">{% icone "recibo" %} Pedidos das clientes{% if pedidos_para_ver %} ({{ pedidos_para_ver }}){% endif %}</a>
+    {% if escritorio %}<a href="{% url 'portal:escritorio_pedidos' %}">{% icone "recibo" %} Pedidos das clientes{% if pedidos_para_ver %} ({{ pedidos_para_ver }}){% endif %}</a>
+    {% else %}<a href="{% url 'portal:pedidos' %}">{% icone "recibo" %} Falar com o escritório</a>{% endif %}
     <div class="sec">Rotina</div>
     <a href="{% url 'folha:competencias' %}">{% icone "folha" %} Folha do mês</a>
     <a href="{% url 'folha:ferias' %}">{% icone "ferias" %} Férias</a>
@@ -114,11 +116,13 @@
     <a href="{% url 'folha:simulador' %}">{% icone "calculadora" %} Simulador de contratação</a>
     <a href="{% url 'folha:relatorios' %}">{% icone "lista" %} Relatórios</a>
     <a href="{% url 'pessoal:cargos' %}">{% icone "maleta" %} Cargos</a>
-    <div class="sec">Governo e configurações</div>
-    <a href="{% url 'esocial:eventos' %}">{% icone "enviar" %} eSocial</a>
+    {% if ve_esocial %}<div class="sec">Governo e configurações</div>
+    <a href="{% url 'esocial:eventos' %}">{% icone "enviar" %} eSocial</a>{% endif %}
+    {% if escritorio %}
     <a href="{% url 'esocial:guia' %}">{% icone "recibo" %} DCTFWeb e FGTS</a>
     <a href="{% url 'empresas:lista' %}">{% icone "predio" %} Empresas</a>
     <a href="{% url 'folha:rubricas' %}">{% icone "lista" %} Rubricas</a>
+    {% endif %}
     <div class="sec">Aparência</div>
     <div style="padding:0 16px">{% include "_preferencias.html" %}</div>
   </nav>

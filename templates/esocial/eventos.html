@@ -18,7 +18,7 @@
   <div class="acao">
     <h3>Enviar cadastro da empresa e rubricas</h3>
     <p>Gera o que faltar de S-1000 (empresa), S-1005 (estabelecimento), S-1020 (lotação) e S-1010 (rubricas). Feito uma vez; depois só as rubricas novas.</p>
-    <form method="post" action="{% url 'esocial:gerar_iniciais' %}">{% csrf_token %}<button class="btn" data-ocupado="Gerando">Enviar cadastros</button></form>
+    {% if escritorio %}<form method="post" action="{% url 'esocial:gerar_iniciais' %}">{% csrf_token %}<button class="btn" data-ocupado="Gerando">Enviar cadastros</button></form>{% endif %}
   </div>
 </div>
 <p class="muted">Ambiente: <strong>{{ empresa_ativa.get_ambiente_esocial_display }}</strong>. A ordem é respeitada automaticamente: cada evento só é enviado depois que os que ele precisa (ex.: a admissão antes da folha) forem aceitos.</p>

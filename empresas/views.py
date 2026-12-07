@@ -4,7 +4,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.mail import send_mail
@@ -17,22 +17,27 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
 
-from config.seguranca import email_ligado
+from config.seguranca import destino_seguro, email_ligado
 from folha.models import criar_rubricas_padrao
 
-from .acesso import eh_escritorio
+from .acesso import eh_escritorio, empresas_completas
 from .forms import CertificadoForm, EmpresaForm, ValidarEmpresaForm
 from .models import Convite, Empresa
 
 logger = logging.getLogger(__name__)
 
 
-class EmpresaListView(LoginRequiredMixin, ListView):
+class SoEscritorioMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return eh_escritorio(self.request.user)
+
+
+class EmpresaListView(SoEscritorioMixin, ListView):
     model = Empresa
     template_name = "empresas/lista.html"
 
 
-class EmpresaCreateView(LoginRequiredMixin, CreateView):
+class EmpresaCreateView(SoEscritorioMixin, CreateView):
     model = Empresa
     form_class = EmpresaForm
     template_name = "form.html"
@@ -47,7 +52,7 @@ class EmpresaCreateView(LoginRequiredMixin, CreateView):
         return resp
 
 
-class EmpresaUpdateView(LoginRequiredMixin, UpdateView):
+class EmpresaUpdateView(SoEscritorioMixin, UpdateView):
     model = Empresa
     form_class = EmpresaForm
     template_name = "form.html"
@@ -58,12 +63,14 @@ class EmpresaUpdateView(LoginRequiredMixin, UpdateView):
 @login_required
 @require_POST
 def selecionar(request, pk):
-    empresa = get_object_or_404(Empresa, pk=pk, ativa=True)
+    permitidas = Empresa.objects.filter(ativa=True) if eh_escritorio(request.user) else empresas_completas(request.user)
+    empresa = get_object_or_404(permitidas, pk=pk)
     request.session["empresa_id"] = empresa.pk
-    return redirect(request.POST.get("next") or "dashboard")
+    return redirect(destino_seguro(request, "dashboard"))
 
 
 @login_required
+@user_passes_test(eh_escritorio)
 def certificado(request, pk):
     empresa = get_object_or_404(Empresa, pk=pk)
     form = CertificadoForm(request.POST or None, request.FILES or None)

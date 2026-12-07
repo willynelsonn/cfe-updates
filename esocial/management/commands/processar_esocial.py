@@ -10,7 +10,7 @@ from django.core.management.base import BaseCommand
 
 from empresas.models import Empresa
 from esocial.assinatura import ErroCertificado
-from esocial.servico import ErroESocial, processar_fila
+from esocial.servico import ErroESocial, passo_automatico
 from folha.guias import atualizar_guias
 from folha.models import Competencia
 
@@ -38,7 +38,7 @@ class Command(BaseCommand):
             if not empresa.tem_certificado:
                 continue
             try:
-                r = processar_fila(empresa)
+                r = passo_automatico(empresa)
             except (ErroESocial, ErroCertificado) as exc:
                 self.stderr.write(f"{empresa}: {exc}")
                 continue

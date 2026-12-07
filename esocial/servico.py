@@ -15,12 +15,14 @@ no agendador do servidor), ele leva tudo até o fim sem intervenção:
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from lxml import etree
 
+from empresas.models import Empresa
 from folha.models import Competencia, Ferias, Holerite, Rubrica, criar_rubricas_padrao
 
 from . import xml_eventos as xe
@@ -415,8 +417,35 @@ def consultar_lotes_enviados(empresa, cert: Certificado | None = None) -> list[L
     return atualizados
 
 
+TRAVA_DE_ENVIO = timedelta(minutes=10)
+
+
 def processar_fila(empresa) -> dict:
-    """Um "passo" da automação: consulta o que foi enviado e envia o que ficou liberado."""
+    """Um "passo" da automação: consulta o que foi enviado e envia o que ficou liberado.
+
+    Só um envio por empresa de cada vez: dois ao mesmo tempo mandariam o mesmo evento duas vezes."""
+    agora = timezone.now()
+    livre = Q(envio_em_andamento__isnull=True) | Q(envio_em_andamento__lt=agora - TRAVA_DE_ENVIO)
+    trava = Empresa.objects.filter(pk=empresa.pk)
+    if not trava.filter(livre).update(envio_em_andamento=agora):
+        return {"consultados": 0, "lotes_enviados": 0, **situacao_fila(empresa)}
+    try:
+        return _processar(empresa)
+    finally:
+        trava.update(envio_em_andamento=None)
+
+
+def passo_automatico(empresa) -> dict:
+    """O que roda sem ninguém clicar: envia só se a empresa permitir; senão apenas consulta o já enviado."""
+    if empresa.envia_sozinho:
+        return processar_fila(empresa)
+    consultados = []
+    if Lote.objects.filter(empresa=empresa, status="enviado").exists():
+        consultados = consultar_lotes_enviados(empresa)
+    return {"consultados": len(consultados), "lotes_enviados": 0, "pausado": True, **situacao_fila(empresa)}
+
+
+def _processar(empresa) -> dict:
     cert = certificado_da_empresa(empresa)
     if not Evento.objects.filter(empresa=empresa, chave="S-1000").exists() and not empresa.esocial_ja_iniciado:
         sincronizar_tabelas(empresa)  # primeiro uso: cadastra a empresa e as rubricas sozinho
@@ -440,6 +469,8 @@ def tentar_processar(empresa) -> str | None:
     """Usado pelos gatilhos automáticos: nunca levanta exceção, devolve a mensagem de problema."""
     if not empresa.envio_automatico:
         return None
+    if not empresa.envia_sozinho:
+        return "Ficou na fila do eSocial: o escritório confere e envia."
     try:
         processar_fila(empresa)
     except (ErroESocial, ErroCertificado) as exc:

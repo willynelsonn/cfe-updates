@@ -129,14 +129,15 @@
     return d;
   }
   function mostrar(s) {
-    var andamento = (s.pendentes || 0) + (s.enviados || 0);
+    // Com o envio sozinho desligado, a fila fica parada de propósito: só acompanha o que já foi.
+    var andamento = (s.pausado ? 0 : (s.pendentes || 0)) + (s.enviados || 0);
     if (ponto) {
       ponto.classList.toggle("trabalhando", andamento > 0 && !s.erro);
       ponto.classList.toggle("erro", !!s.erro || (s.problemas || 0) > 0);
     }
     var t = caixa.querySelector(".texto");
     t.textContent = "";
-    t.appendChild(linha(s.erro ? "eSocial pausado" : andamento ? "Enviando ao eSocial…" : "eSocial em dia", true));
+    t.appendChild(linha(s.erro ? "eSocial pausado" : andamento ? "Enviando ao eSocial…" : s.pausado && s.pendentes ? "Na fila, esperando envio" : "eSocial em dia", true));
     if (s.erro) t.appendChild(linha(s.erro));
     t.appendChild(linha("Na fila: " + (s.pendentes || 0) + " · Com o governo: " + (s.enviados || 0)));
     t.appendChild(linha("Aceitos: " + (s.aceitos || 0) + (s.problemas ? " · Com erro: " + s.problemas : "")));

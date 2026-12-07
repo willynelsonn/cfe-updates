@@ -14,6 +14,7 @@ from django.views import View
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from empresas.acesso import eh_escritorio
 from empresas.mixins import EmpresaRequiredMixin
 from esocial.servico import ErroESocial, gerar_admissao, gerar_alteracoes, gerar_desligamento, tentar_processar
 from portal.aprovacao import PedidoMixin
@@ -74,6 +75,7 @@ class FuncionarioFormMixin:
     def get_form_kwargs(self):
         kw = super().get_form_kwargs()
         kw["empresa"] = self.empresa
+        kw["escritorio"] = eh_escritorio(self.request.user)
         return kw
 
     def get_success_url(self):

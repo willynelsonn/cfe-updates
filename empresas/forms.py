@@ -12,8 +12,14 @@ class EmpresaForm(forms.ModelForm):
             "razao_social", "nome_fantasia", "tp_insc", "nr_insc", "class_trib", "simples_anexo_iv", "cnae",
             "fpas", "cod_terceiros", "aliq_terceiros", "aliq_rat", "fap", "cnpj_sindicato", "inicio_esocial",
             "municipio", "uf", "dia_pagamento", "ambiente_esocial", "transmissor_cnpj", "envio_automatico",
-            "esocial_ja_iniciado",
+            "esocial_ja_iniciado", "cliente_completo", "cliente_envia",
         ]
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("cliente_envia") and not dados.get("cliente_completo"):
+            self.add_error("cliente_envia", "Ligue antes o sistema completo.")
+        return dados
 
 
 
@@ -21,7 +27,7 @@ class ValidarEmpresaForm(EmpresaForm):
     """Conferência da empresa cadastrada pela dona: o envio automático fica desligado até haver certificado."""
 
     class Meta(EmpresaForm.Meta):
-        fields = [f for f in EmpresaForm.Meta.fields if f != "envio_automatico"]
+        fields = [f for f in EmpresaForm.Meta.fields if f not in ("envio_automatico", "cliente_completo", "cliente_envia")]
 
 class CertificadoForm(forms.Form):
     arquivo = forms.FileField(label="Arquivo do certificado A1 (.pfx ou .p12)")

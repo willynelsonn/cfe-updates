@@ -108,6 +108,16 @@ class Empresa(models.Model):
         "envio automático ao eSocial", default=True,
         help_text="Gera e transmite sozinho os eventos ao salvar admissões, férias, desligamentos e ao apurar a folha.",
     )
+    cliente_completo = models.BooleanField(
+        "cliente usa o sistema completo", default=False,
+        help_text="Quem foi convidado passa a lançar funcionários, folha, férias e rescisão desta empresa.",
+    )
+    cliente_envia = models.BooleanField(
+        "cliente pode enviar ao eSocial", default=False,
+        help_text="Ligue depois de enviar o primeiro mês. Com o sistema completo ligado e esta opção desligada, "
+                  "nada é enviado sozinho: o escritório confere e envia pela tela do eSocial.",
+    )
+    envio_em_andamento = models.DateTimeField(null=True, blank=True, editable=False)
     esocial_ja_iniciado = models.BooleanField(
         "empresa já cadastrada no eSocial por outro sistema", default=False,
         help_text="Marque se o S-1000/S-1005/S-1020 já foram enviados (ex.: pelo Domínio). "
@@ -133,6 +143,10 @@ class Empresa(models.Model):
 
     def __str__(self):
         return self.nome_fantasia or self.razao_social
+
+    @property
+    def envia_sozinho(self) -> bool:
+        return self.envio_automatico and not (self.cliente_completo and not self.cliente_envia)
 
     # --- dados derivados -------------------------------------------------
     def save(self, *args, **kwargs):

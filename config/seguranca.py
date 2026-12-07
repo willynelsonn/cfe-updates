@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 
 PEDIDOS_DE_SENHA_POR_HORA = 5
 
@@ -14,6 +15,14 @@ PEDIDOS_DE_SENHA_POR_HORA = 5
 def email_ligado() -> bool:
     """Sem servidor configurado o Django finge que mandou; as telas não podem oferecer e-mail."""
     return not settings.EMAIL_BACKEND.endswith("dummy.EmailBackend")
+
+
+def destino_seguro(request, padrao: str) -> str:
+    """O campo "next" só vale se apontar para este mesmo site."""
+    destino = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(destino, {request.get_host()}, require_https=request.is_secure()):
+        return destino
+    return padrao
 
 
 def ip_do_cliente(request) -> str:

@@ -10,7 +10,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from config.seguranca import ip_do_cliente
-from empresas.acesso import eh_escritorio
+from empresas.acesso import eh_escritorio, empresas_completas
 from empresas.models import Acesso, Convite, Empresa
 from empresas.validators import formatar_cnpj
 
@@ -24,6 +24,7 @@ def inicio(request):
         return redirect("dashboard")
     return render(request, "portal/inicio.html", {
         "empresa": request.empresa,
+        "completas": empresas_completas(request.user),
         "escritorio_cnpj": formatar_cnpj(settings.FOLHA_ESCRITORIO_CNPJ),
         "escritorio_nome": settings.FOLHA_ESCRITORIO_NOME,
     })

@@ -23,6 +23,7 @@
 
 {% if c.status != "fechada" %}
 <div class="acoes-grid">
+  {% if ve_esocial %}
   <div class="acao destaque">
     <h3>Apurar e enviar ao eSocial</h3>
     <p>Faz tudo de uma vez: calcula a folha, fecha o mês e envia os eventos S-1200, S-1210 e S-1299. Se o cálculo gerar algum aviso, ele para antes de enviar para você conferir.</p>
@@ -32,12 +33,14 @@
       <button class="btn primario grande" data-ocupado="Apurando">Apurar e enviar</button>
     </form>
   </div>
+  {% endif %}
   <div class="acao">
     <h3>Só calcular</h3>
     <p>Calcula e mostra os holerites sem enviar nada. Use para conferir com calma; pode recalcular quantas vezes quiser.</p>
+    {% if not ve_esocial %}<p>Conferiu tudo? Avise o escritório para fechar e enviar.</p>{% endif %}
     <form method="post" action="{% url 'folha:calcular' c.pk %}">{% csrf_token %}<button class="btn" data-ocupado="Calculando">Calcular</button></form>
   </div>
-  {% if c.status == "calculada" %}
+  {% if c.status == "calculada" and ve_esocial %}
   <div class="acao">
     <h3>Enviar ao eSocial</h3>
     <p>Já conferiu? Fecha a folha e envia. A DCTFWeb é transmitida sozinha pela Receita depois do fechamento.</p>
@@ -50,16 +53,20 @@
 </div>
 {% else %}
 <div class="acoes-grid">
+  {% if escritorio %}
   <div class="acao {% if etapa == 4 %}destaque{% endif %}">
     <h3>Gerar guias</h3>
     <p>Prepara o DARF da DCTFWeb (INSS e IRRF) e a guia do FGTS Digital com valores e vencimentos. Ficam prontas quando o eSocial aceitar o fechamento.</p>
     <form method="post" action="{% url 'folha:gerar_guias' c.pk %}">{% csrf_token %}<button class="btn {% if etapa == 4 %}primario{% endif %}" data-ocupado="Gerando">Gerar guias</button></form>
   </div>
+  {% endif %}
+  {% if ve_esocial %}
   <div class="acao">
     <h3>Acompanhar eSocial</h3>
     <p>{{ eventos_aceitos }} de {{ eventos|length }} eventos aceitos. O envio continua sozinho enquanto o sistema estiver aberto (ou pelo agendador do servidor).</p>
     <a class="btn" href="{% url 'esocial:eventos' %}">Ver eventos</a>
   </div>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -146,7 +153,7 @@
 <div class="card">
   <h2>Guias</h2>
   <ul>{% for g in guias %}<li>{{ g.get_tipo_display }}: R$ {{ g.valor_estimado|floatformat:"2g" }} · vence {{ g.vencimento|date:"d/m/Y" }} · <span class="tag {{ g.status }}">{{ g.get_status_display }}</span></li>{% endfor %}</ul>
-  <a class="btn" href="{% url 'folha:guias' c.pk %}">Abrir guias</a>
+  {% if escritorio %}<a class="btn" href="{% url 'folha:guias' c.pk %}">Abrir guias</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

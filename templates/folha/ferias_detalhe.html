@@ -6,7 +6,7 @@
   <div class="acoes">
     <a class="btn" href="{% url 'folha:ferias_documento' fe.pk 'aviso' %}" target="_blank" title="Aviso que o funcionário assina com 30 dias de antecedência (CLT art. 135)">Imprimir aviso</a>
     <a class="btn" href="{% url 'folha:ferias_documento' fe.pk 'recibo' %}" target="_blank" title="Recibo que o funcionário assina ao receber (CLT art. 145)">Imprimir recibo</a>
-    {% if fe.status != 'cancelada' %}<form class="inline" method="post" action="{% url 'folha:ferias_cancelar' fe.pk %}" data-confirmar="Cancelar estas férias?">{% csrf_token %}<button class="btn perigo" title="Cancela a programação (só antes de a folha ser enviada)">Cancelar férias</button></form>{% endif %}
+    {% if fe.status != 'cancelada' and escritorio %}<form class="inline" method="post" action="{% url 'folha:ferias_cancelar' fe.pk %}" data-confirmar="Cancelar estas férias?">{% csrf_token %}<button class="btn perigo" title="Cancela a programação (só antes de a folha ser enviada)">Cancelar férias</button></form>{% endif %}
   </div>
 </div>
 {% for n, t, d, b in problemas %}<div class="alerta {{ n }}" style="margin-bottom:8px"><div class="t">{{ t|capfirst }}</div><div class="d">{{ d }}</div><div class="lei">Base legal: {{ b }}</div></div>{% endfor %}

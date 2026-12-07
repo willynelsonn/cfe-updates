@@ -1,6 +1,9 @@
 {% extends "portal/base.html" %}
 {% block title %}Início{% endblock %}
 {% block conteudo %}
+{% for e in completas %}
+<form method="post" action="{% url 'empresas:selecionar' e.pk %}" style="margin-bottom:10px">{% csrf_token %}<button class="btn primario grande" style="width:100%">Abrir o sistema: {{ e }}</button></form>
+{% endfor %}
 {% if not empresa %}
   <h1>Olá, {{ user.first_name|default:"tudo bem" }}</h1>
   <div class="card"><p style="margin:0">Sua conta ainda não está ligada a nenhuma empresa. Fale com o escritório.</p></div>

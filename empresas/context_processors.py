@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.utils.functional import SimpleLazyObject
 
-from .acesso import eh_escritorio, empresas_do_usuario
+from .acesso import eh_escritorio, empresas_completas
 from .models import Empresa
 
 
@@ -16,10 +16,13 @@ def _criticos(request):
 def empresa_ativa(request):
     if not getattr(request, "user", None) or not request.user.is_authenticated:
         return {}
+    escritorio = eh_escritorio(request.user)
     return {
+        "escritorio": escritorio,
+        "ve_esocial": escritorio or bool(getattr(request, "empresa", None) and request.empresa.cliente_envia),
         "empresa_ativa": getattr(request, "empresa", None),
         "empresas_disponiveis": (
-            Empresa.objects.filter(ativa=True) if eh_escritorio(request.user) else empresas_do_usuario(request.user)
+            Empresa.objects.filter(ativa=True) if escritorio else empresas_completas(request.user)
         ).only("id", "razao_social", "nome_fantasia"),
         "pendencias_criticas": SimpleLazyObject(lambda: _criticos(request)),
         # Número de verdade (não preguiçoso): o filtro pluralize precisa de um int.

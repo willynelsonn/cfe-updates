@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView
 
+from config.seguranca import destino_seguro
 from empresas.mixins import EmpresaRequiredMixin
 from pessoal.models import Funcionario
 
@@ -14,6 +15,7 @@ from .servico import (
     ErroESocial,
     gerar_admissao,
     gerar_desligamento,
+    passo_automatico,
     processar_fila,
     reenviar,
     regerar,
@@ -109,7 +111,7 @@ def transmitir(request):
     _executar(request, lambda: processar_fila(request.empresa),
               lambda r: f"{r['lotes_enviados']} lote(s) enviado(s), {r['consultados']} retorno(s) consultado(s). "
                         f"Na fila: {r['pendentes']} · aguardando governo: {r['enviados']}.")
-    return redirect(request.POST.get("next") or "esocial:eventos")
+    return redirect(destino_seguro(request, "esocial:eventos"))
 
 
 consultar = transmitir  # o mesmo passo consulta retornos e envia o que ficou liberado
@@ -120,7 +122,7 @@ consultar = transmitir  # o mesmo passo consulta retornos e envia o que ficou li
 def processar_json(request):
     """Chamado pela tela a cada poucos segundos enquanto houver algo em andamento."""
     try:
-        resultado = processar_fila(request.empresa)
+        resultado = passo_automatico(request.empresa)
     except (ErroESocial, ErroCertificado) as exc:
         return JsonResponse({"erro": str(exc), **situacao_fila(request.empresa)}, status=200)
     return JsonResponse(resultado)
@@ -128,7 +130,9 @@ def processar_json(request):
 
 @login_required
 def situacao_json(request):
-    return JsonResponse(situacao_fila(request.empresa) if request.empresa else {})
+    if not request.empresa:
+        return JsonResponse({})
+    return JsonResponse({**situacao_fila(request.empresa), "pausado": not request.empresa.envia_sozinho})
 
 
 @login_required

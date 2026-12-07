@@ -72,7 +72,7 @@
     <section class="card">
       <h2>eSocial</h2>
       {% for e in eventos %}<p style="display:flex;gap:8px;justify-content:space-between"><a href="{% url 'esocial:evento' e.pk %}">{{ e.tipo }} · {{ e.descricao|truncatechars:34 }}</a><span class="tag {{ e.status }}">{{ e.get_status_display }}</span></p>{% empty %}<p class="muted">Nenhum evento.</p>{% endfor %}
-      {% if not f.esocial_ja_cadastrado %}<form method="post" action="{% url 'esocial:admissao' f.pk %}" data-confirmar="Gerar novamente a admissão (S-2200) de {{ f.nome }}?">{% csrf_token %}<button class="btn pequeno" title="A admissão é enviada sozinha ao cadastrar. Use só se precisar gerar de novo.">Reenviar admissão</button></form>{% endif %}
+      {% if not f.esocial_ja_cadastrado and ve_esocial %}<form method="post" action="{% url 'esocial:admissao' f.pk %}" data-confirmar="Gerar novamente a admissão (S-2200) de {{ f.nome }}?">{% csrf_token %}<button class="btn pequeno" title="A admissão é enviada sozinha ao cadastrar. Use só se precisar gerar de novo.">Reenviar admissão</button></form>{% endif %}
     </section>
   </div>
 </div>
