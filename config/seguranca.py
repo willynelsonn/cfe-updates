@@ -79,6 +79,11 @@ class PedirSenhaView(auth_views.PasswordResetView):
             return redirect("login")
         return super().dispatch(request, *args, **kwargs)
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        form.fields["email"].label = "E-mail"
+        return form
+
     def form_valid(self, form):
         chave = f"senha:ip:{ip_do_cliente(self.request)}"
         pedidos = cache.get(chave, 0) + 1

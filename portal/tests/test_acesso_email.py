@@ -11,6 +11,10 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from empresas.models import Convite
+
+from .fabrica import duas_empresas
+
 SENHA = "padaria-azul-47"
 SEM_EMAIL = "django.core.mail.backends.dummy.EmailBackend"
 
@@ -71,3 +75,30 @@ class AcessoPorEmailTest(TestCase):
         chefe = User.objects.get(username="chefe")
         self.assertEqual(chefe.email, "chefe@exemplo.com")
         self.assertTrue(chefe.check_password(SENHA))
+
+    @override_settings(EMAIL_BACKEND=SEM_EMAIL)
+    def test_convite_nao_diz_que_mandou_sem_servidor(self):
+        empresa, _ = duas_empresas()
+        self.client.force_login(self.gestor)
+        _, codigo = Convite.criar(empresa, self.gestor)
+        r = self.client.post(f"/empresas/{empresa.pk}/convite/email/",
+                             {"codigo": codigo, "email": "dona@exemplo.com"}, follow=True)
+        self.assertContains(r, "não está configurado")
+        self.assertNotContains(r, "Convite mandado")
+        self.assertEqual(mail.outbox, [])
+        self.assertNotContains(self.client.post(f"/empresas/{empresa.pk}/convidar/"), "/convite/email/")
+
+    def test_comando_nao_repete_email_de_outra_conta(self):
+        User.objects.create_superuser("chefe", "", SENHA)
+        env = {"DJANGO_SUPERUSER_USERNAME": "chefe", "DJANGO_SUPERUSER_PASSWORD": SENHA,
+               "DJANGO_SUPERUSER_EMAIL": "gestor@exemplo.com", "FOLHA_REDEFINIR_SENHA": ""}
+        with mock.patch.dict(os.environ, env):
+            call_command("garantir_superusuario", stdout=mock.Mock())
+        self.assertEqual(User.objects.get(username="chefe").email, "")
+
+    def test_telas_de_senha_em_portugues(self):
+        self.client.post(reverse("password_reset"), {"email": "gestor@exemplo.com"})
+        link = re.search(r"http://testserver(\S+)", mail.outbox[0].body).group(1)
+        pagina = self.client.get(link, follow=True)
+        r = self.client.post(pagina.redirect_chain[-1][0], {"new_password1": "12345678", "new_password2": "12345678"})
+        self.assertContains(r, "Esta senha é muito comum")

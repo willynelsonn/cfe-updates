@@ -25,6 +25,9 @@ class Command(BaseCommand):
         redefinir = os.environ.get("FOLHA_REDEFINIR_SENHA", "").strip().lower() in {"1", "true", "sim", "yes", "on"}
         usuario, criado = get_user_model().objects.get_or_create(username=nome)
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip().lower()
+        if email and get_user_model().objects.filter(email__iexact=email).exclude(pk=usuario.pk).exists():
+            self.stdout.write("ATENÇÃO: DJANGO_SUPERUSER_EMAIL já é de outra conta; o e-mail não foi gravado.")
+            email = ""
         if email and usuario.is_superuser and usuario.email != email:  # o e-mail não mexe na senha
             usuario.email = email
             usuario.save(update_fields=["email"])
