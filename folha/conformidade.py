@@ -268,7 +268,7 @@ def _convencoes(empresa, hoje: date) -> list[Alerta]:
             verbo = "venceu" if conv.vigencia_fim < hoje else "vence"
             saida.append(Alerta(
                 ATENCAO, f"Convenção coletiva {verbo} em {conv.vigencia_fim:%d/%m/%Y}",
-                f"{conv.sindicato}. Procure a nova no Mediador.", "CLT art. 614, §3º", url, "Ver convenções",
+                f"{conv.sindicato}. O escritório procura a nova no Mediador.", "CLT art. 614, §3º", url, "Ver convenções",
             ))
     pisos = [v.piso for v in convencoes
              if v.conferir_piso and v.piso and v.vigencia_inicio <= hoje <= v.vigencia_fim]

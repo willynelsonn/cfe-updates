@@ -683,7 +683,7 @@ def _query_com(request, **extra):
 # Convenções coletivas
 # ---------------------------------------------------------------------------
 # O Mediador recusa acesso por programa: o sistema leva a pessoa até lá e guarda o que ela achar.
-MEDIADOR = "https://www3.mte.gov.br/sistemas/mediador/ConsultarInstColetivo"
+MEDIADOR = "https://mediador.trabalho.gov.br/sistemas/mediador/ConsultarInstColetivo"
 
 
 class ConvencaoListView(EmpresaRequiredMixin, ListView):
