@@ -1,0 +1,2 @@
+{% load ui %}{% if user.is_authenticated %}{{ tutoriais|json_script:"guias" }}
+<script src="{% estatico 'js/guia.js' %}"></script>{% endif %}

@@ -1,0 +1,9 @@
+<div class="topo"><div><h1>Como usar</h1><div class="subtitulo">Escolha a tarefa e clique em Me mostre. O site aponta onde clicar; quem preenche e salva é você.</div></div></div>
+{% for g in tutoriais %}
+<div class="card guia-tarefa">
+  <div><strong>{{ g.titulo }}</strong><br><span class="dica">{{ g.resumo }}</span></div>
+  <button class="btn primario pequeno" type="button" data-guia-comecar="{{ g.id }}">Me mostre</button>
+</div>
+{% empty %}
+<div class="card">Assim que o escritório liberar a sua empresa, o passo a passo aparece aqui.</div>
+{% endfor %}

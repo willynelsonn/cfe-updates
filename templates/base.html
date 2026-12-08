@@ -34,7 +34,7 @@
       <nav class="pilulas" aria-label="Menu principal" data-pilulas>
         <span class="indicador" aria-hidden="true"></span>
         <a href="{% url 'dashboard' %}" class="{% if nome == 'dashboard' %}ativo{% endif %}">{% icone "inicio" "sm" %}<span>Painel</span>{% if pendencias_criticas %}<span class="badge" title="Pendências legais urgentes">{{ pendencias_criticas }}</span>{% endif %}</a>
-        {% if escritorio %}<a href="{% url 'portal:escritorio_pedidos' %}" class="{% if ns == 'portal' %}ativo{% endif %}">{% icone "recibo" "sm" %}<span>Pedidos</span>{% if pedidos_para_ver %}<span class="badge" title="Pedidos novos das clientes">{{ pedidos_para_ver }}</span>{% endif %}</a>
+        {% if escritorio %}<a href="{% url 'portal:escritorio_pedidos' %}" class="{% if ns == 'portal' and nome != 'como_usar' %}ativo{% endif %}">{% icone "recibo" "sm" %}<span>Pedidos</span>{% if pedidos_para_ver %}<span class="badge" title="Pedidos novos das clientes">{{ pedidos_para_ver }}</span>{% endif %}</a>
         {% else %}<a href="{% url 'portal:pedidos' %}">{% icone "recibo" "sm" %}<span>Escritório</span></a>{% endif %}
         <a href="{% url 'folha:competencias' %}" class="{% if ns == 'folha' and nome in 'competencias competencia competencia_nova competencia_editar guias holerite holerites_impressao' %}ativo{% endif %}">{% icone "folha" "sm" %}<span>Folha</span></a>
         <a href="{% url 'pessoal:lista' %}" class="{% if ns == 'pessoal' and nome != 'cargos' and nome != 'cargo_editar' %}ativo{% endif %}">{% icone "pessoas" "sm" %}<span>Pessoas</span></a>
@@ -48,6 +48,7 @@
             <a href="{% url 'folha:custos' %}" class="{% if nome == 'custos' %}ativo{% endif %}">{% icone "custo" %} Custos da equipe</a>
             <a href="{% url 'folha:simulador' %}" class="{% if nome == 'simulador' %}ativo{% endif %}">{% icone "calculadora" %} Simulador de contratação</a>
             <a href="{% url 'folha:decimo_terceiro' %}" class="{% if nome == 'decimo_terceiro' %}ativo{% endif %}">{% icone "presente" %} 13º salário</a>
+            <a href="{% url 'portal:como_usar' %}" class="{% if nome == 'como_usar' %}ativo{% endif %}">{% icone "info" %} Como usar</a>
             {% if escritorio %}<a href="{% url 'esocial:guia' %}" class="{% if nome == 'guia' %}ativo{% endif %}">{% icone "recibo" %} DCTFWeb e FGTS</a>{% endif %}
             <a href="{% url 'pessoal:cargos' %}" class="{% if nome == 'cargos' %}ativo{% endif %}">{% icone "maleta" %} Cargos</a>
             <a href="{% url 'folha:convencoes' %}" class="{% if nome|slice:':7' == 'convenc' %}ativo{% endif %}">{% icone "lista" %} Convenções coletivas</a>
@@ -106,6 +107,7 @@
     <a href="{% url 'dashboard' %}" class="{% if nome == 'dashboard' %}ativo{% endif %}">{% icone "inicio" %} Painel</a>
     {% if escritorio %}<a href="{% url 'portal:escritorio_pedidos' %}">{% icone "recibo" %} Pedidos das clientes{% if pedidos_para_ver %} ({{ pedidos_para_ver }}){% endif %}</a>
     {% else %}<a href="{% url 'portal:pedidos' %}">{% icone "recibo" %} Falar com o escritório</a>{% endif %}
+    <a href="{% url 'portal:como_usar' %}">{% icone "info" %} Como usar</a>
     <div class="sec">Rotina</div>
     <a href="{% url 'folha:competencias' %}">{% icone "folha" %} Folha do mês</a>
     <a href="{% url 'folha:ferias' %}">{% icone "ferias" %} Férias</a>
@@ -142,6 +144,7 @@
 <script src="{% estatico 'vendor/gsap/ScrollTrigger.min.js' %}"></script>
 <script src="{% estatico 'js/app.js' %}"></script>
 <script src="{% estatico 'js/movimento.js' %}"></script>
+{% include "_guia.html" %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -5,7 +5,7 @@ from .models import Empresa
 # Únicos caminhos que quem não é do escritório pode abrir; todo o resto é bloqueado por padrão.
 ROTAS_DA_CLIENTE = (
     "/cliente/", "/sair/", "/conta/", "/static/", "/cadastro/", "/convite/", "/termos/", "/privacidade/",
-    "/quanto-custa-um-funcionario/", "/senha/",
+    "/quanto-custa-um-funcionario/", "/senha/", "/como-usar/",
 )
 
 

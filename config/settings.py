@@ -81,6 +81,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "empresas.context_processors.empresa_ativa",
                 "empresas.context_processors.aparencia",
+                "portal.guias.contexto",
             ],
         },
     },

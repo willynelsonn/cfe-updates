@@ -1,6 +1,7 @@
 {% extends "portal/base.html" %}
 {% block title %}Início{% endblock %}
 {% block conteudo %}
+{% include "_guia_oferta.html" %}
 {% for e in completas %}
 <form method="post" action="{% url 'empresas:selecionar' e.pk %}" style="margin-bottom:10px">{% csrf_token %}<button class="btn primario grande" style="width:100%">Abrir o sistema: {{ e }}</button></form>
 {% endfor %}

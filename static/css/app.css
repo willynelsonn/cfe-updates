@@ -553,3 +553,15 @@ a.pedido-item:hover { border-color: var(--accent); }
 .oque { margin-top: 6px; font-size: 13px; line-height: 1.5; }
 .oque summary { cursor: pointer; color: var(--accent); font-weight: 600; width: fit-content; padding: 4px 0; }
 .oque p { margin: 6px 0 0; }
+
+/* Como usar: destaque e balão do passo a passo (static/js/guia.js) */
+.guia-foco { position: fixed; z-index: 100; pointer-events: none; border-radius: 14px;
+  box-shadow: 0 0 0 3px #f59e0b, 0 0 0 9999px rgba(0, 0, 0, .55); }
+.guia-balao { position: fixed; z-index: 101; width: min(320px, calc(100vw - 16px)); padding: 14px 16px; background: var(--surface);
+  color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.guia-balao.solto { right: 8px; bottom: 8px; border: 2px solid #f59e0b; }
+.guia-balao p { margin: 6px 0 10px; line-height: 1.45; }
+.guia-botoes, .guia-tarefa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guia-tarefa { justify-content: space-between; margin-bottom: 10px; }
+.guia-tarefa[hidden] { display: none; }
+body:has(.guia-balao.solto) { padding-bottom: 240px; }
