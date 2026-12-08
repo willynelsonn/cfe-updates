@@ -37,6 +37,6 @@
 </div>
 <div class="card">
   <h2>eSocial</h2>
-  <ul>{% for e in eventos %}<li><a href="{% url 'esocial:evento' e.pk %}">{{ e.tipo }}</a> {{ e.descricao }} <span class="tag {{ e.status }}">{{ e.get_status_display }}</span></li>{% empty %}<li class="muted">Nenhum evento (envio automático desligado ou erro). </li>{% endfor %}</ul>
+  <ul>{% for e in eventos %}<li><a href="{% url 'esocial:evento' e.pk %}">{{ e.tipo }}</a> {{ e.descricao }} <span class="tag {{ e.status }}">{{ e.get_status_display }}{% if e.ambiente != e.empresa.ambiente_esocial %} em {% if e.ambiente == 2 %}testes{% else %}produção{% endif %}{% endif %}</span></li>{% empty %}<li class="muted">Nenhum evento (envio automático desligado ou erro). </li>{% endfor %}</ul>
 </div>
 {% endblock %}

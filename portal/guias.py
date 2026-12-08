@@ -33,8 +33,10 @@ ESCRITORIO = [
         _preencher(r"^/empresas/nova/$", "Digite a razão social, o CNPJ e o CNAE (7 números). O CNPJ do sindicato "
                    "é exigido para enviar admissão. O campo Ambiente eSocial já vem em testes. Quando "
                    "trocar para produção, o que foi feito em testes fica só como histórico: o cadastro da empresa e as "
-                   "rubricas vão de novo, a admissão de cada pessoa é gerada de novo pelo aviso no Início, e a folha "
-                   "fechada em testes volta para Calculada para você fechar de novo."),
+                   "rubricas vão de novo, a admissão de cada pessoa sai de novo pelo botão "
+                   "Reenviar admissão na página da pessoa (o Início avisa quem falta), alteração, férias e "
+                   "desligamento pelo botão Gerar de novo na página do evento, e a folha fechada em testes volta "
+                   "para Calculada para você fechar de novo."),
         (r"^/empresas/nova/$", SALVAR, "Clique em Salvar."),
     ]),
     ("certificado", "Enviar o certificado digital", "O arquivo A1, para falar com o eSocial.", EMPRESAS + [

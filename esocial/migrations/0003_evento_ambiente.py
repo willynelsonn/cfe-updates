@@ -24,11 +24,4 @@ class Migration(migrations.Migration):
             model_name="evento", name="ambiente", field=models.PositiveSmallIntegerField(null=True),
         ),
         migrations.RunPython(preencher, migrations.RunPython.noop),
-        migrations.AlterField(
-            model_name="evento",
-            name="ambiente",
-            field=models.PositiveSmallIntegerField(
-                help_text="Ambiente do eSocial em que o evento foi gerado (1 produção, 2 testes). Só conta no mesmo ambiente.",
-            ),
-        ),
     ]

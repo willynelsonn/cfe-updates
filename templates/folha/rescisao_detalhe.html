@@ -47,7 +47,7 @@
     </section>
     <section class="card">
       <h2>eSocial</h2>
-      {% for e in eventos %}<p><a href="{% url 'esocial:evento' e.pk %}">{{ e.tipo }} — {{ e.descricao }}</a> <span class="tag {{ e.status }}">{{ e.get_status_display }}</span></p>{% empty %}<p class="muted">O S-2299 ainda não foi gerado (envio automático desligado).</p>{% endfor %}
+      {% for e in eventos %}<p><a href="{% url 'esocial:evento' e.pk %}">{{ e.tipo }} — {{ e.descricao }}</a> <span class="tag {{ e.status }}">{{ e.get_status_display }}{% if e.ambiente != e.empresa.ambiente_esocial %} em {% if e.ambiente == 2 %}testes{% else %}produção{% endif %}{% endif %}</span></p>{% empty %}<p class="muted">O S-2299 ainda não foi gerado (envio automático desligado).</p>{% endfor %}
       <p class="dica">O pagamento entra no S-1210 do mês em que for feito, ao fechar aquela folha.</p>
     </section>
   </div>
