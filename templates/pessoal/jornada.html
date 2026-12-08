@@ -35,8 +35,13 @@
 <div class="explica">Quem está com mais de {{ maximo }} horas por semana aparece abaixo. Marque quem terá o mesmo horário novo; para horários diferentes, faça um grupo de cada vez.</div>
 <form method="post" class="card">
   {% csrf_token %}
+  <fieldset class="campo {% if form.funcionarios.errors %}tem-erro{% endif %}" style="border:0;padding:0;margin:0 0 18px">
+    <legend><strong>{{ form.funcionarios.label }}</strong></legend>
+    {{ form.funcionarios }}
+    {% for e in form.funcionarios.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+  </fieldset>
   <div class="form-grid">
-    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+    {% for campo in form %}{% if campo.name != "funcionarios" %}{% include "_campo.html" %}{% endif %}{% endfor %}
   </div>
   <div class="rodape-form"><button class="btn primario" type="submit">Ver prévia</button></div>
 </form>
