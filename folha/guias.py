@@ -30,7 +30,7 @@ def fechamento_aceito(competencia: Competencia) -> bool:
     from esocial.models import Evento
 
     return Evento.objects.filter(
-        competencia=competencia, tipo="S-1299", status="aceito"
+        competencia=competencia, tipo="S-1299", status="aceito", ambiente=competencia.empresa.ambiente_esocial
     ).exists()
 
 

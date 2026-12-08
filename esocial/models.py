@@ -58,6 +58,9 @@ class Evento(models.Model):
     xml = models.TextField()
     xml_assinado = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=STATUS, default="pendente")
+    ambiente = models.PositiveSmallIntegerField(
+        help_text="Ambiente do eSocial em que o evento foi gerado (1 produção, 2 testes). Só conta no mesmo ambiente.",
+    )
     lote = models.ForeignKey(Lote, on_delete=models.SET_NULL, null=True, blank=True, related_name="eventos")
     recibo = models.CharField(max_length=40, blank=True)
     mensagens = models.JSONField(default=list, blank=True)
@@ -69,6 +72,16 @@ class Evento(models.Model):
 
     def __str__(self):
         return f"{self.tipo} - {self.descricao}"
+
+    def save(self, *args, **kwargs):
+        if self.ambiente is None:
+            self.ambiente = self.empresa.ambiente_esocial
+        super().save(*args, **kwargs)
+
+    @property
+    def de_outro_ambiente(self) -> bool:
+        """Gerado no outro ambiente (ex.: em testes, com a empresa já em produção): só histórico."""
+        return self.ambiente != self.empresa.ambiente_esocial
 
     @property
     def corrigivel(self):

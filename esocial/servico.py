@@ -83,8 +83,13 @@ def _registrar(empresa, tipo, descricao, id_evento, root, *, chave="", depende=(
     )
 
 
+def eventos_do_ambiente(empresa):
+    """Só valem os eventos do ambiente atual: o aceito em testes não conta em produção."""
+    return Evento.objects.filter(empresa=empresa, ambiente=empresa.ambiente_esocial)
+
+
 def _ja_existe(empresa, chave: str) -> bool:
-    return Evento.objects.filter(empresa=empresa, chave=chave, status__in=ATIVOS).exists()
+    return eventos_do_ambiente(empresa).filter(chave=chave, status__in=ATIVOS).exists()
 
 
 # ---------------------------------------------------------------------------
@@ -163,7 +168,7 @@ def gerar_alteracoes(funcionario, campos: set[str], data: date) -> list[Evento]:
     if not (pessoais or contrato):
         return []
     if not f.esocial_ja_cadastrado:
-        adm = Evento.objects.filter(empresa=f.empresa, chave=chave_admissao(f)).order_by("-criado_em", "-pk").first()
+        adm = eventos_do_ambiente(f.empresa).filter(chave=chave_admissao(f)).order_by("-criado_em", "-pk").first()
         if adm is None:
             return []
         if adm.corrigivel or adm.status == "pendente":
@@ -175,7 +180,7 @@ def gerar_alteracoes(funcionario, campos: set[str], data: date) -> list[Evento]:
 def _alteracao(tipo, descricao, montar, f, data, problemas) -> Evento:
     chave = f"{tipo}:func:{f.pk}:{data:%Y-%m-%d}"
     # Mesma data já aceita: o eSocial só aceita outra como retificação daquele recibo.
-    aceito = Evento.objects.filter(empresa=f.empresa, chave=chave, status="aceito").order_by("-criado_em", "-pk").first()
+    aceito = eventos_do_ambiente(f.empresa).filter(chave=chave, status="aceito").order_by("-criado_em", "-pk").first()
     return _registrar(
         f.empresa, tipo, f"{descricao} de {f.nome} ({data:%d/%m/%Y})", *montar(f, data, aceito.recibo if aceito else ""),
         chave=chave, depende=_dep_admissao(f), problemas=problemas, funcionario=f,
@@ -287,8 +292,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
 
 
 def regerar(evento: Evento) -> Evento:
-    """Gera de novo um evento rejeitado, com os dados corrigidos do cadastro."""
-    if not evento.corrigivel:
+    """Gera de novo um evento rejeitado (ou feito no outro ambiente), com os dados atuais do cadastro."""
+    if not (evento.corrigivel or evento.de_outro_ambiente):
         raise ErroESocial("Só eventos com erro ou rejeitados podem ser gerados novamente.")
     if evento.tipo == "S-2200" and evento.funcionario:
         return gerar_admissao(evento.funcionario)
@@ -300,9 +305,12 @@ def regerar(evento: Evento) -> Evento:
     if evento.tipo == "S-2230" and evento.ferias:
         return gerar_ferias(evento.ferias)
     if evento.tipo in {"S-1000", "S-1005", "S-1020", "S-1010"}:
-        evento.delete()
+        if not evento.de_outro_ambiente:  # o de testes fica como histórico
+            evento.delete()
         sincronizar_tabelas(evento.empresa)
-        return Evento.objects.filter(empresa=evento.empresa, chave=evento.chave).first()
+        return eventos_do_ambiente(evento.empresa).filter(chave=evento.chave).first()
+    if evento.de_outro_ambiente:
+        raise ErroESocial("Este evento da folha foi feito no outro ambiente. Abra a folha, confira e feche de novo.")
     raise ErroESocial(
         "Eventos da folha (S-1200/S-1210/S-1299) com erro exigem corrigir o cadastro e reenviar o evento "
         "como está (botão Reenviar) ou retificar a folha com o contador."
@@ -336,9 +344,10 @@ def _descrever(chave: str) -> str:
 def transmitir_pendentes(empresa, cert: Certificado | None = None) -> list[Lote]:
     """Assina e envia os eventos da fila cujas dependências já foram aceitas (lotes de até 50)."""
     cert = cert or certificado_da_empresa(empresa)
-    aceitas = set(Evento.objects.filter(empresa=empresa, status="aceito").values_list("chave", flat=True))
+    meus = eventos_do_ambiente(empresa)  # pendente gerado em testes nunca vai à produção (o XML diz tpAmb 2)
+    aceitas = set(meus.filter(status="aceito").values_list("chave", flat=True))
     prontos: dict[int, list[Evento]] = defaultdict(list)
-    for ev in Evento.objects.filter(empresa=empresa, status="pendente").order_by("criado_em", "pk"):
+    for ev in meus.filter(status="pendente").order_by("criado_em", "pk"):
         faltam = _dependencias_faltando(ev, aceitas)
         if faltam:
             msg = "Aguardando aceite de: " + ", ".join(sorted({_descrever(f) for f in faltam}))
@@ -417,6 +426,20 @@ def consultar_lotes_enviados(empresa, cert: Certificado | None = None) -> list[L
     return atualizados
 
 
+def trocar_ambiente(empresa, antigo: int) -> list[Competencia]:
+    """Depois de mudar de testes para produção: folha fechada só em testes volta para "calculada",
+    para ser conferida e fechada de novo (o S-1299 de testes não vale em produção).
+    Nada é enviado sozinho; cadastro da empresa e rubricas são gerados de novo no próximo envio."""
+    if not (antigo == 2 and empresa.ambiente_esocial == 1):
+        return []
+    reabrir = [c for c in Competencia.objects.filter(empresa=empresa, status="fechada", evento__ambiente=antigo).distinct()
+               if not c.evento_set.filter(tipo="S-1299", ambiente=empresa.ambiente_esocial).exists()]
+    for c in reabrir:
+        c.status = "calculada"
+        c.save(update_fields=["status"])
+    return reabrir
+
+
 TRAVA_DE_ENVIO = timedelta(minutes=10)
 
 
@@ -447,7 +470,7 @@ def passo_automatico(empresa) -> dict:
 
 def _processar(empresa) -> dict:
     cert = certificado_da_empresa(empresa)
-    if not Evento.objects.filter(empresa=empresa, chave="S-1000").exists() and not empresa.esocial_ja_iniciado:
+    if not eventos_do_ambiente(empresa).filter(chave="S-1000").exists() and not empresa.esocial_ja_iniciado:
         sincronizar_tabelas(empresa)  # primeiro uso: cadastra a empresa e as rubricas sozinho
     consultados = consultar_lotes_enviados(empresa, cert)
     enviados = transmitir_pendentes(empresa, cert)
@@ -455,7 +478,7 @@ def _processar(empresa) -> dict:
 
 
 def situacao_fila(empresa) -> dict:
-    qs = Evento.objects.filter(empresa=empresa)
+    qs = eventos_do_ambiente(empresa)
     return {
         "pendentes": qs.filter(status="pendente").count(),
         "enviados": qs.filter(status="enviado").count(),
@@ -480,7 +503,7 @@ def tentar_processar(empresa) -> str | None:
 
 def reenviar(evento: Evento) -> Evento:
     """Volta um evento com erro de comunicação para a fila, sem alterar o XML."""
-    if evento.corrigivel:
+    if evento.corrigivel and not evento.de_outro_ambiente:
         evento.status = "pendente"
         evento.lote = None
         evento.save()

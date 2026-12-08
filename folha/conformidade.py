@@ -72,8 +72,7 @@ def _idade(nasc: date, em: date) -> int:
 
 
 def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
-    from esocial.models import Evento
-    from esocial.servico import chave_admissao
+    from esocial.servico import chave_admissao, eventos_do_ambiente
 
     hoje = hoje or timezone.localdate()
     alertas: list[Alerta] = []
@@ -95,7 +94,7 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
         ))
 
     # --- Eventos com problema ---------------------------------------------
-    problemas = Evento.objects.filter(empresa=empresa, status__in=["erro", "rejeitado"]).count()
+    problemas = eventos_do_ambiente(empresa).filter(status__in=["erro", "rejeitado"]).count()
     if problemas:
         alertas.append(Alerta(
             CRITICO, f"{problemas} evento(s) do eSocial com erro ou rejeitado(s)",
@@ -114,7 +113,7 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
             "Cláusula de convenção que contrarie a regra nova perde o efeito.",
             "EC 141/2026, arts. 1º, 3º e 10",
         ))
-    aceitas = set(Evento.objects.filter(empresa=empresa, tipo="S-2200").exclude(
+    aceitas = set(eventos_do_ambiente(empresa).filter(tipo="S-2200").exclude(
         status__in=["erro", "rejeitado"]).values_list("chave", flat=True))
     for f in Funcionario.objects.filter(empresa=empresa, data_desligamento__isnull=True).select_related("cargo"):
         url = reverse("pessoal:detalhe", args=[f.pk])

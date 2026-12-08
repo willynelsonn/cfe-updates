@@ -31,9 +31,10 @@ ESCRITORIO = [
     ("empresa", "Cadastrar uma empresa", "O primeiro passo de um cliente novo.", EMPRESAS + [
         _botao(r"^/empresas/$", "/empresas/nova/", "Nova empresa"),
         _preencher(r"^/empresas/nova/$", "Digite a razão social, o CNPJ e o CNAE (7 números). O CNPJ do sindicato "
-                   "é exigido para enviar admissão. Atenção ao campo Ambiente eSocial, que já vem em testes: o que for "
-                   "gerado em testes continua contando como feito depois que você trocar. Decida antes de salvar; "
-                   "para treinar, use uma empresa só de treino."),
+                   "é exigido para enviar admissão. O campo Ambiente eSocial já vem em testes. Quando "
+                   "trocar para produção, o que foi feito em testes fica só como histórico: o cadastro da empresa e as "
+                   "rubricas vão de novo, a admissão de cada pessoa é gerada de novo pelo aviso no Início, e a folha "
+                   "fechada em testes volta para Calculada para você fechar de novo."),
         (r"^/empresas/nova/$", SALVAR, "Clique em Salvar."),
     ]),
     ("certificado", "Enviar o certificado digital", "O arquivo A1, para falar com o eSocial.", EMPRESAS + [

@@ -145,7 +145,7 @@ def _competencia(request, pk) -> Competencia:
 def competencia(request, pk):
     comp = _competencia(request, pk)
     holerites = list(comp.holerites.select_related("funcionario", "ferias"))
-    eventos = list(comp.evento_set.all())
+    eventos = list(comp.evento_set.filter(ambiente=comp.empresa.ambiente_esocial))
     if comp.status != "aberta":
         atualizar_guias(comp)
     status_ev = {e.status for e in eventos}
@@ -532,7 +532,8 @@ def rescisao_trct(request, pk):
 @require_POST
 def rescisao_cancelar(request, pk):
     resc = _rescisao(request, pk)
-    if resc.funcionario.evento_set.filter(tipo="S-2299", status__in=["enviado", "aceito"]).exists():
+    if resc.funcionario.evento_set.filter(tipo="S-2299", status__in=["enviado", "aceito"],
+                                         ambiente=resc.funcionario.empresa.ambiente_esocial).exists():
         messages.error(request, "O desligamento já foi enviado ao eSocial; a reversão precisa de exclusão (S-3000) "
                                 "com o contador.")
         return redirect("folha:rescisao_detalhe", pk=pk)

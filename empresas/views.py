@@ -59,6 +59,16 @@ class EmpresaUpdateView(SoEscritorioMixin, UpdateView):
     extra_context = {"titulo": "Editar empresa"}
     success_url = reverse_lazy("empresas:lista")
 
+    def form_valid(self, form):
+        from esocial.servico import trocar_ambiente
+
+        antigo = form.initial.get("ambiente_esocial")
+        resp = super().form_valid(form)
+        if "ambiente_esocial" in form.changed_data and (reabertas := trocar_ambiente(self.object, antigo)):
+            messages.info(self.request, f"{len(reabertas)} folha(s) fechada(s) em testes voltaram para Calculada: "
+                                        "confira e feche de novo para enviar em produção.")
+        return resp
+
 
 @login_required
 @require_POST

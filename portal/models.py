@@ -75,7 +75,8 @@ class Pedido(models.Model):
         from esocial.models import Evento
 
         if self.tipo == "alterar":  # vale o último evento de cada chave (retificação ou "gerar de novo")
-            ultimo = dict(Evento.objects.filter(empresa_id=self.empresa_id, chave__in=self.eventos_esocial)
+            ultimo = dict(Evento.objects.filter(empresa_id=self.empresa_id, chave__in=self.eventos_esocial,
+                                                ambiente=self.empresa.ambiente_esocial)
                           .order_by("criado_em", "pk").values_list("chave", "status"))
             return bool(self.eventos_esocial) and all(ultimo.get(c) == "aceito" for c in self.eventos_esocial)
         filtro = {
@@ -86,7 +87,8 @@ class Pedido(models.Model):
         if not filtro or filtro[2] is None:
             return False
         tipo, campo, valor = filtro
-        return Evento.objects.filter(tipo=tipo, status="aceito", **{campo: valor}).exists()
+        return Evento.objects.filter(tipo=tipo, status="aceito", ambiente=self.empresa.ambiente_esocial,
+                                     **{campo: valor}).exists()
 
 
 def concluir_os_aceitos(pedidos) -> None:
