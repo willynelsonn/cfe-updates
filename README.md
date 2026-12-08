@@ -229,6 +229,10 @@ Deixe o "envio automático" da empresa ligado: é ele que põe os lançamentos n
 
 Menu Mais, "Convenções coletivas". O Mediador (MTE) recusa acesso por programa, então a busca é manual: o sistema abre o Mediador, mostra o CNPJ do sindicato e guarda o que você achar (PDF, vigência, data-base, piso). Avisa quando a vigência vence em 60 dias. O aviso de salário abaixo do piso vem desligado em cada convenção. Nada aqui muda o cálculo da folha.
 
+## Ajustar jornada (fim da escala 6x1)
+
+Em Pessoas, "Ajustar jornada" (só o escritório): marque quem está acima de 42h, informe as horas e o novo horário, confira a prévia e confirme. O salário não muda; com o envio automático ligado, gera o S-2206 valendo de 16/12/2026. A tela não abre enquanto houver folha anterior a dezembro/2026 sem fechar, porque o cadastro guarda uma jornada só.
+
 ## Relatórios
 
 Menu **Relatórios**: todos podem ser impressos, salvos em PDF (Imprimir › Salvar como PDF) ou

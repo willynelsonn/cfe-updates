@@ -3,7 +3,7 @@ import base64
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import UserPassesTestMixin
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.forms.models import model_to_dict
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,10 +17,11 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from empresas.acesso import eh_escritorio
 from empresas.mixins import EmpresaRequiredMixin
 from esocial.servico import ErroESocial, gerar_admissao, gerar_alteracoes, gerar_desligamento, tentar_processar
+from folha.calculo import INICIO_42H, jornada_maxima
 from portal.aprovacao import PedidoMixin
 
 from . import planilha
-from .forms import CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm
+from .forms import CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm, JornadaForm
 from .models import Cargo, Dependente, Funcionario
 
 
@@ -285,3 +286,64 @@ class ImportarView(EscritorioMixin, View):
             "resumo": {a: sum(l.acao == a and not l.erros for l in linhas) for a in ("criar", "atualizar", "igual")},
             "com_erro": sum(bool(l.erros) for l in linhas),
         })
+
+
+class JornadaView(EscritorioMixin, View):
+    """Marca quem ajustar, mostra a prévia (nada gravado) e só grava quando a pessoa confirma."""
+
+    template_name = "pessoal/jornada.html"
+
+    def _contexto(self):
+        maximo = jornada_maxima(INICIO_42H)
+        pessoas = Funcionario.objects.filter(
+            empresa=self.empresa, data_desligamento__isnull=True, horas_semanais__gt=maximo).order_by("nome")
+        # O cadastro guarda uma jornada só: mudar antes de fechar um mês anterior recalcularia aquele mês errado.
+        abertas = [str(c) for c in self.empresa.competencias.filter(tipo="mensal").exclude(status="fechada")
+                   if c.fim < INICIO_42H]
+        return {"pessoas": pessoas, "maximo": maximo, "abertas": abertas, "vale_em": INICIO_42H}
+
+    def get(self, request):
+        ctx = self._contexto()
+        ctx["form"] = JornadaForm(pessoas=ctx["pessoas"], maximo=ctx["maximo"])
+        return render(request, self.template_name, ctx)
+
+    def post(self, request):
+        ctx = self._contexto()
+        form = ctx["form"] = JornadaForm(request.POST, pessoas=ctx["pessoas"], maximo=ctx["maximo"])
+        if ctx["abertas"] or not form.is_valid() or "voltar" in request.POST:
+            return render(request, self.template_name, ctx)
+        if "confirmar" not in request.POST:
+            ctx["previa"] = form.cleaned_data
+            return render(request, self.template_name, ctx)
+        self._aplicar(form.cleaned_data)
+        return redirect("pessoal:lista")
+
+    def _aplicar(self, dados):
+        pessoas = list(dados["funcionarios"])
+        with transaction.atomic():
+            for f in pessoas:
+                f.horas_semanais, f.descricao_jornada = dados["horas_semanais"], dados["descricao_jornada"]
+                f.save(update_fields=["horas_semanais", "descricao_jornada", "atualizado_em"])
+        messages.success(self.request, f"Jornada ajustada para {len(pessoas)} pessoa(s). O salário não mudou.")
+        if not self.empresa.envio_automatico:
+            messages.warning(self.request, "O envio automático está desligado: nada foi gerado para o eSocial.")
+            return
+        gerados, sem_evento = 0, []
+        for f in pessoas:
+            try:
+                eventos = gerar_alteracoes(f, {"horas_semanais", "descricao_jornada"}, max(INICIO_42H, f.data_admissao))
+            except ErroESocial as exc:
+                messages.warning(self.request, f"{f.nome}: {exc}")
+                continue
+            gerados += sum(e.status != "erro" for e in eventos)
+            sem_evento += [f.nome] if not eventos else []
+            for e in eventos:
+                if e.status == "erro":
+                    messages.warning(self.request, f"{f.nome}: {e.tipo} ficou com problema: {e.mensagens[0]}")
+        if gerados:
+            messages.success(self.request, f"{gerados} evento(s) na fila do eSocial.")
+            if problema := tentar_processar(self.empresa):
+                messages.warning(self.request, problema)
+        if sem_evento:
+            messages.warning(self.request, "Sem evento (a admissão não está no sistema nem marcada como já enviada): "
+                             + ", ".join(sem_evento) + ".")

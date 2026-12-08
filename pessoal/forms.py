@@ -70,3 +70,28 @@ class DependenteForm(forms.ModelForm):
         model = Dependente
         exclude = ["funcionario"]
         widgets = {"data_nascimento": DATA}
+
+
+class JornadaForm(forms.Form):
+    """Nova jornada para várias pessoas de uma vez (fim da escala 6x1, EC 141/2026)."""
+
+    funcionarios = forms.ModelMultipleChoiceField(
+        label="Quem ajustar", queryset=Funcionario.objects.none(), widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Marque pelo menos uma pessoa."})
+    horas_semanais = forms.DecimalField(label="Horas por semana", min_value=1, max_digits=4, decimal_places=2,
+                                        localize=True)
+    descricao_jornada = forms.CharField(
+        label="Novo horário", max_length=200,
+        help_text="Dias, horários e intervalo, já com os 2 dias de descanso. Vai ao eSocial como está escrito.")
+
+    def __init__(self, *args, pessoas, maximo, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["funcionarios"].queryset = pessoas
+        self.fields["horas_semanais"].initial = maximo
+        self.maximo = maximo
+
+    def clean_horas_semanais(self):
+        horas = self.cleaned_data["horas_semanais"]
+        if horas > self.maximo:
+            raise forms.ValidationError(f"O limite a partir de 16/12/2026 é de {self.maximo} horas.")
+        return horas

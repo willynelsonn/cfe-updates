@@ -6,6 +6,7 @@ app_name = "pessoal"
 urlpatterns = [
     path("", views.FuncionarioListView.as_view(), name="lista"),
     path("novo/", views.FuncionarioCreateView.as_view(), name="novo"),
+    path("jornada/", views.JornadaView.as_view(), name="jornada"),
     path("exportar/", views.ExportarView.as_view(), name="exportar"),
     path("importar/", views.ImportarView.as_view(), name="importar"),
     path("<int:pk>/", views.FuncionarioDetailView.as_view(), name="detalhe"),

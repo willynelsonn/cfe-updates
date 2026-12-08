@@ -9,6 +9,7 @@
     <a class="btn" href="{% url 'pessoal:exportar' %}" title="Planilha do Excel com todos os funcionários desta empresa">{% icone "baixar" %} Exportar</a>
     <a class="btn fantasma" href="{% url 'pessoal:exportar' %}?formato=csv">CSV</a>
     <a class="btn" href="{% url 'pessoal:importar' %}">{% icone "enviar" %} Importar</a>
+    <a class="btn" href="{% url 'pessoal:jornada' %}" title="Fim da escala 6x1: ajustar a jornada de várias pessoas">{% icone "ferias" %} Ajustar jornada</a>
     {% endif %}
     <a class="btn primario" href="{% url 'pessoal:novo' %}">{% icone "mais" %} Admitir funcionário</a>
   </div>

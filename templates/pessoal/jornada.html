@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Ajustar jornada{% endblock %}
+{% block content %}
+<div class="topo">
+  <div><h1>Ajustar jornada</h1><div class="subtitulo">Empresa: {{ request.empresa }}</div></div>
+  <a class="btn fantasma" href="{% url 'pessoal:lista' %}">Voltar</a>
+</div>
+
+{% if abertas %}
+<div class="msg error"><div>Feche antes a folha de {{ abertas|join:", " }}. O cadastro guarda uma jornada só, e mudar agora recalcularia esse mês com as horas novas.</div></div>
+{% elif not pessoas %}
+<div class="card"><p style="margin:0">Ninguém nesta empresa está com mais de {{ maximo }} horas por semana.</p></div>
+{% elif previa %}
+<div class="explica">
+  Nada foi gravado ainda. Vale a partir de {{ vale_em|date:"d/m/Y" }}; o salário não muda.
+  {% if request.empresa.envio_automatico %}Ao confirmar, a alteração contratual (S-2206) vai para a fila do eSocial{% if request.empresa.envia_sozinho %} e é enviada{% endif %}.{% else %}<strong>O envio automático desta empresa está desligado: nenhum evento será gerado.</strong> Ligue antes em Empresas, se quiser o S-2206.{% endif %}
+</div>
+<div class="tabela"><table>
+  <thead><tr><th>Funcionário</th><th>Hoje</th><th>Vai ficar</th></tr></thead>
+  <tbody>{% for f in previa.funcionarios %}
+    <tr><td><strong>{{ f.nome }}</strong></td>
+      <td>{{ f.horas_semanais|floatformat:"-2" }}h<br><span class="muted">{{ f.descricao_jornada }}</span></td>
+      <td>{{ previa.horas_semanais|floatformat:"-2" }}h<br><span class="muted">{{ previa.descricao_jornada }}</span></td></tr>
+  {% endfor %}</tbody>
+</table></div>
+<form method="post" class="rodape-form">
+  {% csrf_token %}
+  {% for f in previa.funcionarios %}<input type="hidden" name="funcionarios" value="{{ f.pk }}">{% endfor %}
+  <input type="hidden" name="horas_semanais" value="{{ form.horas_semanais.value }}">
+  <input type="hidden" name="descricao_jornada" value="{{ previa.descricao_jornada }}">
+  <button class="btn primario" name="confirmar" value="1" data-ocupado="Gravando">Confirmar</button>
+  <button class="btn fantasma" name="voltar" value="1">Mudar</button>
+</form>
+{% else %}
+<div class="explica">Quem está com mais de {{ maximo }} horas por semana aparece abaixo. Marque quem terá o mesmo horário novo; para horários diferentes, faça um grupo de cada vez.</div>
+<form method="post" class="card">
+  {% csrf_token %}
+  <div class="form-grid">
+    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+  </div>
+  <div class="rodape-form"><button class="btn primario" type="submit">Ver prévia</button></div>
+</form>
+{% endif %}
+{% endblock %}
