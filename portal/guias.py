@@ -30,14 +30,17 @@ ESCRITORIO = [
     ("empresa", "Cadastrar uma empresa", "O primeiro passo de um cliente novo.", EMPRESAS + [
         _botao(r"^/empresas/$", "/empresas/nova/", "Nova empresa"),
         _preencher(r"^/empresas/nova/$", "Digite a razão social, o CNPJ e o CNAE (7 números). O CNPJ do sindicato "
-                   "é exigido para enviar admissão. Não faça envio de teste na empresa que vai usar de verdade: "
-                   "o sistema não separa o que foi enviado em teste."),
+                   "é exigido para enviar admissão. Atenção ao campo Ambiente eSocial, que já vem em testes: o que for "
+                   "gerado em testes continua contando como feito depois que você trocar. Decida antes de salvar; "
+                   "para treinar, use uma empresa só de treino."),
         (r"^/empresas/nova/$", SALVAR, "Clique em Salvar."),
     ]),
     ("certificado", "Enviar o certificado digital", "O arquivo A1, para falar com o eSocial.", EMPRESAS + [
         (r"^/empresas/$", 'main a[href$="/certificado/"]', "Clique em Certificado na linha da empresa."),
         _preencher(r"^/empresas/\d+/certificado/$", "Escolha o arquivo A1 (.pfx ou .p12) e digite a senha dele."),
-        (r"^/empresas/\d+/certificado/$", SALVAR, "Clique em Salvar."),
+        (r"^/empresas/\d+/certificado/$", SALVAR,
+         "Clique em Salvar. Se a empresa se cadastrou sozinha, depois entre em Editar e marque Envio automático "
+         "ao eSocial: o certificado não liga isso."),
     ]),
     ("convite", "Convidar o cliente", "Mandar o link para a dona criar a conta.", EMPRESAS + [
         (r"^/empresas/$", 'main form[action$="/convidar/"] button', "Clique em Convidar a dona na linha da empresa."),
