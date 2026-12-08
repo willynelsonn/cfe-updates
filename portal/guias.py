@@ -5,6 +5,7 @@ o alvo é o seletor CSS do que será destacado ("" = só o balão, para preenche
 Mudou um botão ou um endereço? Ajuste aqui.
 """
 
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from empresas.acesso import eh_escritorio, empresas_do_usuario, usa_sistema
@@ -171,6 +172,7 @@ def contexto(request):
     return {"tutoriais": para(request)} if user and user.is_authenticated else {}
 
 
+@login_required
 def como_usar(request):
     sistema = eh_escritorio(request.user) or usa_sistema(getattr(request, "empresa", None))
     return render(request, "como_usar.html", {"molde": "base.html" if sistema else "portal/base.html"})

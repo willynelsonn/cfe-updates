@@ -21,6 +21,9 @@ class ComoUsarTest(TestCase):
         self.assertContains(resposta, 'id="guias"')
         return [g["id"] for g in resposta.context["tutoriais"]]
 
+    def test_sem_login_vai_para_a_entrada(self):
+        self.assertEqual(self.client.get(reverse("portal:como_usar")).status_code, 302)
+
     def test_cliente_so_ve_o_que_pode_fazer(self):
         self.client.force_login(dona(self.empresa))
         self.assertEqual(self.ids(), ["pedido"])
