@@ -222,7 +222,9 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     holerites = list(competencia.holerites.select_related("funcionario", "competencia"))
     if not holerites:
         raise ErroESocial("Nenhum holerite calculado nesta competência.")
-    if competencia.holerites.filter(itens__rubrica__papel="pensao").exists():
+    from django.conf import settings
+
+    if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():
         # shortcut: o S-1210 ainda não leva o detalhe da pensão (CPF do alimentando); conferir o leiaute S-1.3.
         raise ErroESocial("Folha com pensão alimentícia calculada: o envio ao eSocial ainda não leva os dados da "
                           "pensão. Fale com o suporte antes de fechar.")

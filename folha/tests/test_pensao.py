@@ -78,6 +78,7 @@ class PensaoLigadaTests(TestCase):
             fechar_competencia(hol.competencia)
 
 
+@override_settings(FOLHA_PENSAO=True)
 class FormularioDoDependenteTests(TestCase):
     def _form(self, **kw):
         dados = {"nome": "Ana", "cpf": "111.444.777-35", "data_nascimento": "2015-01-01", "tipo": "03",
@@ -93,3 +94,29 @@ class FormularioDoDependenteTests(TestCase):
 
     def test_pensao_sem_cpf_e_recusada(self):
         self.assertIn("cpf", self._form(cpf="").errors)
+
+
+class PensaoDesligadaNaoMudaNadaTests(TestCase):
+    def test_formulario_sem_o_campo_quando_desligada(self):
+        self.assertNotIn("pensao_percentual", DependenteForm().fields)
+        dados = {"nome": "Ana", "cpf": "111.444.777-35", "data_nascimento": "2015-01-01", "tipo": "03",
+                 "dependente_irrf": "on", "pensao_percentual": "30"}
+        form = DependenteForm(dados)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertTrue(form.cleaned_data["dependente_irrf"])
+        self.assertNotIn("pensao_percentual", form.cleaned_data)
+
+    def test_rubrica_manual_de_pensao_nao_trava_o_fechamento(self):
+        from folha.models import Lancamento
+
+        e = empresa()
+        f = funcionario(e)
+        rub = Rubrica.objects.create(empresa=e, codigo="9800", descricao="Pensão manual", tipo=2, natureza="9213",
+                                     inc_cp="00", inc_irrf="9", inc_fgts="00", papel="pensao")
+        comp = competencia(e)
+        Lancamento.objects.create(competencia=comp, funcionario=f, rubrica=rub, valor=Decimal("300"))
+        calcular_competencia(comp)
+        try:
+            fechar_competencia(comp)
+        except ErroESocial as exc:
+            self.assertNotIn("pensão", str(exc).lower())

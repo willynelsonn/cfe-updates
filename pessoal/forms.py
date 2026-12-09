@@ -71,6 +71,13 @@ class DependenteForm(forms.ModelForm):
         exclude = ["funcionario"]
         widgets = {"data_nascimento": DATA}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from django.conf import settings
+
+        if not settings.FOLHA_PENSAO:  # desligada: o campo nem aparece, para não mexer no IRRF de ninguém
+            self.fields.pop("pensao_percentual", None)
+
     def clean(self):
         dados = super().clean()
         pct = dados.get("pensao_percentual") or 0
