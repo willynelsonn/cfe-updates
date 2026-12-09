@@ -1,0 +1,11 @@
+{% extends "pessoal/doc_base.html" %}
+{% block texto %}
+<p>Ao(À) Sr(a). <strong>{{ f.nome }}</strong>, CPF {{ f.cpf_formatado }}, matrícula {{ f.matricula }}, {{ f.cargo.nome }}.</p>
+{% if r and r.tipo_aviso == "trabalhado" or r and r.tipo_aviso == "indenizado" %}
+<p>Comunicamos que o seu contrato de trabalho será encerrado por iniciativa da empresa, com <strong>aviso prévio {% if r.tipo_aviso == "trabalhado" %}trabalhado{% else %}indenizado{% endif %}</strong> de <strong>{{ r.dias_aviso }} dias</strong>, a contar de {{ r.data_aviso|date:"d/m/Y" }}.
+{% if r.data_projetada %}O último dia do contrato, já com o aviso, será <strong>{{ r.data_projetada|date:"d/m/Y" }}</strong>.{% endif %}</p>
+{% else %}
+<p>Comunicamos que o seu contrato de trabalho será encerrado por iniciativa da empresa, com aviso prévio ( &nbsp; ) trabalhado ( &nbsp; ) indenizado, de ______ dias, a contar de ____/____/______. O último dia do contrato, já com o aviso, será ____/____/______.</p>
+{% endif %}
+<p>As verbas rescisórias serão pagas dentro do prazo legal, e o exame demissional deve ser feito conforme combinado com a empresa.</p>
+{% endblock %}

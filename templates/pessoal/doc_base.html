@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="topo nao-imprimir"><h1>{{ titulo }}</h1><div class="acoes"><a class="btn fantasma" href="{% url 'pessoal:detalhe' f.pk %}">Voltar</a><button class="btn primario" onclick="window.print()">Imprimir</button></div></div>
+<div class="doc">
+  <h2 style="text-align:center">{{ titulo|upper }}</h2>
+  <p><strong>{{ empresa.razao_social }}</strong> — CNPJ {{ empresa.nr_insc_formatado }}</p>
+  {% block texto %}{% endblock %}
+  <p style="margin-top:36px">{{ empresa.municipio|default:"________________" }}, {{ hoje|date:"d \d\e F \d\e Y" }}.</p>
+  {% block assinaturas %}<p style="margin-top:50px">_______________________________ Empregador &nbsp;&nbsp;&nbsp; _______________________________ Ciente do empregado</p>{% endblock %}
+  <p class="muted nao-imprimir" style="font-size:12px;margin-top:24px">Modelo para conferência: revise o texto antes de usar.</p>
+</div>
+{% endblock %}

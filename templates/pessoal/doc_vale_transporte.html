@@ -1,0 +1,11 @@
+{% extends "pessoal/doc_base.html" %}
+{% block texto %}
+<p>Eu, <strong>{{ f.nome }}</strong>, CPF {{ f.cpf_formatado }}, matrícula {{ f.matricula }}, {{ f.cargo.nome }}, resido em
+{{ f.logradouro }}, {{ f.numero }}{% if f.complemento %} {{ f.complemento }}{% endif %}{% if f.bairro %}, {{ f.bairro }}{% endif %}, CEP {{ f.cep }}, e declaro, quanto ao vale-transporte:</p>
+<p>( &nbsp; ) <strong>Opto pelo vale-transporte</strong> e autorizo o desconto previsto em lei sobre o meu salário básico.<br>
+( &nbsp; ) <strong>Não opto pelo vale-transporte</strong>, pois não preciso de transporte coletivo no trajeto entre a residência e o trabalho.</p>
+<p>Trajeto de ida: _____________________________________________ &nbsp; Condução: ____________________<br>
+Trajeto de volta: ___________________________________________ &nbsp; Condução: ____________________</p>
+<p>Comprometo-me a usar o vale-transporte somente no trajeto entre a residência e o trabalho e a avisar a empresa, por escrito, de qualquer mudança de endereço ou de trajeto. Sei que o uso indevido pode ser punido como falta grave.</p>
+{% endblock %}
+{% block assinaturas %}<p style="margin-top:50px">_______________________________ {{ f.nome }}</p>{% endblock %}

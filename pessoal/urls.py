@@ -11,6 +11,7 @@ urlpatterns = [
     path("importar/", views.ImportarView.as_view(), name="importar"),
     path("<int:pk>/", views.FuncionarioDetailView.as_view(), name="detalhe"),
     path("<int:pk>/editar/", views.FuncionarioUpdateView.as_view(), name="editar"),
+    path("<int:pk>/documentos/<slug:doc>/", views.documento, name="documento"),
     path("<int:pk>/desligar/", views.DesligamentoView.as_view(), name="desligar"),
     path("<int:pk>/dependentes/novo/", views.DependenteCreateView.as_view(), name="dependente_novo"),
     path("dependentes/<int:pk>/excluir/", views.excluir_dependente, name="dependente_excluir"),

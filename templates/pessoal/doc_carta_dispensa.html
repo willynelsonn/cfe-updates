@@ -1,0 +1,8 @@
+{% extends "pessoal/doc_base.html" %}
+{% block texto %}
+<p>Ao(À) Sr(a). <strong>{{ f.nome }}</strong>, CPF {{ f.cpf_formatado }}, matrícula {{ f.matricula }}, {{ f.cargo.nome }}.</p>
+<p>Comunicamos o encerramento do seu contrato de trabalho com esta empresa, a partir de
+<strong>{% if r %}{{ r.data_desligamento|date:"d/m/Y" }}{% else %}____/____/______{% endif %}</strong>{% if r %}, pelo motivo: {{ r.get_motivo_display }}{% endif %}.</p>
+<p>Pedimos que compareça no dia ____/____/______, às ____:____, para o exame demissional, a assinatura do termo de rescisão e a devolução de materiais e documentos da empresa.</p>
+<p>Agradecemos o período em que trabalhou conosco.</p>
+{% endblock %}

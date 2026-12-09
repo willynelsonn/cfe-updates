@@ -5,7 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db import IntegrityError, transaction
 from django.forms.models import model_to_dict
-from django.http import HttpResponse
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -286,6 +287,30 @@ class ImportarView(EscritorioMixin, View):
             "resumo": {a: sum(l.acao == a and not l.erros for l in linhas) for a in ("criar", "atualizar", "igual")},
             "com_erro": sum(bool(l.erros) for l in linhas),
         })
+
+
+DOCUMENTOS = {
+    "declaracao-dependentes": ("Declaração de dependentes", "pessoal/doc_dependentes.html"),
+    "termo-vale-transporte": ("Termo de opção do vale-transporte", "pessoal/doc_vale_transporte.html"),
+    "aviso-previo": ("Aviso prévio", "pessoal/doc_aviso_previo.html"),
+    "carta-dispensa": ("Comunicação de desligamento", "pessoal/doc_carta_dispensa.html"),
+}
+
+
+@login_required
+def documento(request, pk, doc):
+    """Modelos de documento já preenchidos com os dados do funcionário, para imprimir. Só o escritório."""
+    if not eh_escritorio(request.user):
+        raise PermissionDenied
+    if doc not in DOCUMENTOS or request.empresa is None:
+        raise Http404
+    f = get_object_or_404(Funcionario.objects.select_related("cargo", "empresa"), pk=pk, empresa=request.empresa)
+    titulo, modelo = DOCUMENTOS[doc]
+    return render(request, modelo, {
+        "f": f, "empresa": f.empresa, "titulo": titulo, "hoje": timezone.localdate(),
+        "dependentes": f.dependentes.order_by("nome"),
+        "r": f.rescisoes.exclude(status="cancelada").order_by("-criada_em").first(),
+    })
 
 
 class JornadaView(EscritorioMixin, View):

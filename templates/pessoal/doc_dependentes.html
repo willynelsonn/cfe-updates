@@ -1,0 +1,13 @@
+{% extends "pessoal/doc_base.html" %}
+{% block texto %}
+<p>Eu, <strong>{{ f.nome }}</strong>, CPF {{ f.cpf_formatado }}, matrícula {{ f.matricula }}, {{ f.cargo.nome }}, declaro que
+{% if dependentes %}os dependentes abaixo vivem sob minha responsabilidade, para fins de dedução no imposto de renda retido na fonte e de salário-família, conforme marcado.{% else %}não tenho dependentes para fins de imposto de renda retido na fonte nem de salário-família.{% endif %}</p>
+{% if dependentes %}
+<table>
+  <thead><tr><th>Nome</th><th>CPF</th><th>Parentesco</th><th>Nascimento</th><th>IRRF</th><th>Sal.-família</th></tr></thead>
+  <tbody>{% for d in dependentes %}<tr><td>{{ d.nome }}</td><td>{{ d.cpf|default:"—" }}</td><td>{{ d.get_tipo_display }}</td><td>{{ d.data_nascimento|date:"d/m/Y" }}</td><td>{{ d.dependente_irrf|yesno:"Sim,Não" }}</td><td>{{ d.dependente_salario_familia|yesno:"Sim,Não" }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<p>Comprometo-me a avisar a empresa por escrito de qualquer mudança e a apresentar os documentos que forem pedidos.</p>
+{% endblock %}
+{% block assinaturas %}<p style="margin-top:50px">_______________________________ {{ f.nome }}</p>{% endblock %}

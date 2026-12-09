@@ -51,6 +51,16 @@
         {% empty %}<tr><td colspan="6" class="muted">Sem dependentes.</td></tr>{% endfor %}</tbody>
       </table>
     </section>
+    {% if escritorio %}<section class="card">
+      <h2>Documentos para imprimir</h2>
+      <p class="dica">Modelos já preenchidos com os dados da pessoa. Revise o texto antes de usar.</p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'declaracao-dependentes' %}">Declaração de dependentes</a>
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'aviso-previo' %}">Aviso prévio</a>
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'carta-dispensa' %}">Comunicação de desligamento</a>
+      </p>
+    </section>{% endif %}
     <section class="card">
       <h2>Histórico</h2>
       <table>
