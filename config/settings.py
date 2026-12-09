@@ -34,6 +34,8 @@ SECRET_KEY = os.environ.get(
     "dev-insegura-troque-em-producao-0123456789abcdefghijklmnopqrstuvwxyz",
 )
 DEBUG = env_bool("FOLHA_DEBUG", True)
+# Pensão alimentícia automática na folha mensal. Desligada até o escritório validar com folha real.
+FOLHA_PENSAO = env_bool("FOLHA_PENSAO", False)
 if not DEBUG and SECRET_KEY.startswith("dev-insegura"):
     raise RuntimeError("Defina FOLHA_SECRET_KEY no arquivo .env antes de rodar em produção.")
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("FOLHA_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]

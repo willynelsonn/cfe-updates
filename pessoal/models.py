@@ -203,6 +203,10 @@ class Dependente(models.Model):
     dependente_irrf = models.BooleanField("dependente para IRRF", default=True)
     dependente_salario_familia = models.BooleanField("dependente para salário-família", default=False)
     incapaz = models.BooleanField("incapaz para o trabalho", default=False)
+    pensao_percentual = models.DecimalField(
+        "pensão alimentícia (% da sentença)", max_digits=5, decimal_places=2, default=Decimal("0"),
+        help_text="Percentual sobre o bruto menos INSS e IRRF. Deixe 0 se não houver pensão.",
+    )
 
     class Meta:
         ordering = ["data_nascimento"]

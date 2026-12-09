@@ -71,6 +71,19 @@ class DependenteForm(forms.ModelForm):
         exclude = ["funcionario"]
         widgets = {"data_nascimento": DATA}
 
+    def clean(self):
+        dados = super().clean()
+        pct = dados.get("pensao_percentual") or 0
+        if pct < 0 or pct > 100:
+            self.add_error("pensao_percentual", "Informe um percentual entre 0 e 100.")
+        if pct > 0:
+            # A mesma pessoa não pode ser dependente no IRRF e receber pensão dedutível (dedução em dobro).
+            if dados.get("dependente_irrf"):
+                self.add_error("dependente_irrf", "Quem recebe pensão não entra como dependente no IRRF.")
+            if not dados.get("cpf"):
+                self.add_error("cpf", "Informe o CPF de quem recebe a pensão (o eSocial exige).")
+        return dados
+
 
 class JornadaForm(forms.Form):
     """Nova jornada para várias pessoas de uma vez (fim da escala 6x1, EC 141/2026)."""

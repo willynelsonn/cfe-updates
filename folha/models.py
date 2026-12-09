@@ -47,6 +47,7 @@ class Rubrica(models.Model):
         ("resc_ferias_venc", "Férias vencidas + 1/3 (indenizadas)"),
         ("resc_479", "Indenização do art. 479 da CLT"),
         ("resc_desc_aviso", "Desconto de aviso prévio / art. 480"),
+        ("pensao", "Pensão alimentícia"),
         # 13º salário
         ("adiant13", "Adiantamento do 13º (1ª parcela)"),
         ("dec13", "13º salário"),
@@ -163,12 +164,20 @@ RUBRICAS_PADRAO = [
 ]
 
 
+# Só é criada com FOLHA_PENSAO ligada: criar antes mandaria o S-1010 dela ao eSocial sem uso.
+# Natureza 9213 e codIncIRRF 51 (pensão alimentícia) a confirmar na Tabela 03 / Tabela 21.
+RUBRICA_PENSAO = ("9213", "Pensão alimentícia", 2, "9213", "00", "51", "00", "pensao")
+
+
 def criar_rubricas_padrao(empresa: Empresa):
+    from django.conf import settings
+
     existentes = set(Rubrica.objects.filter(empresa=empresa).values_list("codigo", flat=True))
+    padrao = RUBRICAS_PADRAO + ([RUBRICA_PENSAO] if settings.FOLHA_PENSAO else [])
     novas = [
         Rubrica(empresa=empresa, codigo=codigo, descricao=desc, tipo=tipo, natureza=nat,
                 inc_cp=cp, inc_irrf=ir, inc_fgts=fg, papel=papel)
-        for codigo, desc, tipo, nat, cp, ir, fg, papel in RUBRICAS_PADRAO
+        for codigo, desc, tipo, nat, cp, ir, fg, papel in padrao
         if codigo not in existentes
     ]
     if novas:

@@ -43,12 +43,12 @@
     <section class="card">
       <div class="card-cab"><h2>Dependentes</h2><a class="btn pequeno" href="{% url 'pessoal:dependente_novo' f.pk %}">{% icone "mais" "sm" %} Adicionar</a></div>
       <table>
-        <thead><tr><th>Nome</th><th>Parentesco</th><th>Nascimento</th><th>IRRF</th><th>Sal.-família</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Parentesco</th><th>Nascimento</th><th>IRRF</th><th>Sal.-família</th><th>Pensão</th><th></th></tr></thead>
         <tbody>{% for d in f.dependentes.all %}
           <tr><td>{{ d.nome }}</td><td>{{ d.get_tipo_display|truncatechars:28 }}</td><td>{{ d.data_nascimento|date:"d/m/Y" }}</td>
-          <td>{{ d.dependente_irrf|yesno:"Sim,Não" }}</td><td>{{ d.dependente_salario_familia|yesno:"Sim,Não" }}</td>
+          <td>{{ d.dependente_irrf|yesno:"Sim,Não" }}</td><td>{{ d.dependente_salario_familia|yesno:"Sim,Não" }}</td><td>{% if d.pensao_percentual %}{{ d.pensao_percentual|floatformat:"-2" }}%{% else %}—{% endif %}</td>
           <td class="direita"><form class="inline" method="post" action="{% url 'pessoal:dependente_excluir' d.pk %}" data-confirmar="Excluir {{ d.nome }}?">{% csrf_token %}<button class="btn pequeno fantasma perigo">Excluir</button></form></td></tr>
-        {% empty %}<tr><td colspan="6" class="muted">Sem dependentes.</td></tr>{% endfor %}</tbody>
+        {% empty %}<tr><td colspan="7" class="muted">Sem dependentes.</td></tr>{% endfor %}</tbody>
       </table>
     </section>
     {% if escritorio %}<section class="card">

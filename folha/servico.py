@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -225,6 +226,9 @@ def _folha_mensal(
     for lanc in lancamentos:
         r = lanc.rubrica
         qtd = lanc.quantidade or c.ZERO
+        if r.papel == "pensao" and settings.FOLHA_PENSAO:
+            d.avisos.append(f"Lançamento de '{r}' ignorado: a pensão é calculada pelo cadastro do dependente.")
+            continue
         if r.papel in PAPEIS_AUTOMATICOS:
             d.avisos.append(f"Lançamento de '{r}' ignorado: essa rubrica é calculada automaticamente.")
             continue
@@ -272,6 +276,11 @@ def _folha_mensal(
     rend_irrf = d.soma(lambda r: r.inc_irrf == "11")
     deps_irrf = funcionario.dependentes.filter(dependente_irrf=True).count()
     irrf = c.calcular_irrf(rend_irrf, inss.valor, deps_irrf, tab)
+    pensoes = [dep for dep in funcionario.dependentes.all() if dep.pensao_percentual > 0]
+    if pensoes and not settings.FOLHA_PENSAO:
+        d.avisos.append("Pensão alimentícia cadastrada, mas o cálculo automático está desligado: lance à mão.")
+    elif pensoes:
+        irrf = _pensao(d, pensoes, rend_irrf, inss.valor, deps_irrf, tab, rub, base_inss_outros)
     d.add(rub["irrf"], irrf.aliquota, irrf.valor)
     d.memoria["irrf"] = {
         "rendimento_tributavel": str(irrf.rendimento_tributavel), "dependentes": deps_irrf,
@@ -298,6 +307,46 @@ def _folha_mensal(
     if not tabela_atualizada(ano):
         d.avisos.append(f"Tabelas legais de {ano} não cadastradas: usadas as de {tab.ano}.")
     return d
+
+
+def valores_pensao(pensoes, bruto, inss, deps_irrf, tab, inicial=c.ZERO):
+    """Pensão sobre (bruto - INSS - IRRF), com o IRRF já deduzindo a própria pensão.
+
+    Como a pensão reduz o IRRF e o IRRF reduz a base da pensão, repete até estabilizar.
+    Devolve (valores por beneficiário, resultado do IRRF, convergiu).
+    """
+    total = inicial
+    for _ in range(50):
+        irrf = c.calcular_irrf(bruto, inss, deps_irrf, tab, pensao=total)
+        base = max(bruto - inss - irrf.valor, c.ZERO)
+        valores = [c.r2(base * dep.pensao_percentual / 100) for dep in pensoes]
+        if sum(valores) == total:
+            return valores, irrf, True
+        total = sum(valores)
+    return valores, c.calcular_irrf(bruto, inss, deps_irrf, tab, pensao=sum(valores)), False
+
+
+def _pensao(d, pensoes, bruto, inss, deps_irrf, tab, rub, base_inss_outros):
+    """Lança a pensão de cada beneficiário e devolve o IRRF recalculado com a dedução."""
+    if "pensao" not in rub:
+        d.avisos.append("Rubrica de pensão alimentícia (9213) inativa ou ausente: pensão não calculada.")
+        return c.calcular_irrf(bruto, inss, deps_irrf, tab)
+    valores, irrf, ok = valores_pensao(pensoes, bruto, inss, deps_irrf, tab)
+    pct = sum(dep.pensao_percentual for dep in pensoes)
+    outra, _, _ = valores_pensao(pensoes, bruto, inss, deps_irrf, tab, inicial=c.r2((bruto - inss) * pct / 100))
+    if not ok or sum(outra) != sum(valores):
+        d.avisos.append("Confira a pensão: o cálculo não fechou um valor único "
+                        f"({sum(valores)} ou {sum(outra)}).")
+    if base_inss_outros:
+        d.avisos.append("Mês com férias pagas: confira se a sentença manda descontar pensão sobre as férias.")
+    for dep, valor in zip(pensoes, valores):
+        d.add(rub["pensao"], dep.pensao_percentual, valor)
+    d.memoria["pensao"] = {
+        "base": str(bruto), "inss": str(inss), "irrf": str(irrf.valor),
+        "beneficiarios": [[dep.nome, str(dep.pensao_percentual), str(v)] for dep, v in zip(pensoes, valores)],
+        "alternativa": str(sum(outra)),
+    }
+    return irrf
 
 
 def _adiantamento_13(funcionario: Funcionario, competencia: Competencia, rub) -> Demonstrativo | None:
@@ -393,7 +442,8 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         raise ErroCalculo("Competência fechada não pode ser recalculada.")
     empresa = competencia.empresa
     rub = rubricas_por_papel(empresa)
-    faltando = {p for p, _ in Rubrica.PAPEL if p} - set(rub) - {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas"}
+    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao"}
+    faltando = {p for p, _ in Rubrica.PAPEL if p} - set(rub) - opcionais
     if faltando:
         raise ErroCalculo(f"Rubricas obrigatórias inativas ou ausentes: {', '.join(sorted(faltando))}.")
 
@@ -411,8 +461,14 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         if f.ativo_na_competencia(competencia.ano, competencia.mes) and f.pk not in rescindidos
     ]
 
+    def _sem_pensao(func, onde):
+        if any(dep.pensao_percentual > 0 for dep in func.dependentes.all()):
+            avisos.append(f"{func.nome}: pensão alimentícia não é calculada sobre {onde}; lance à mão se a "
+                          "sentença mandar.")
+
     if competencia.decimo_terceiro:
         for func in funcionarios:
+            _sem_pensao(func, "o 13º")
             if d := _decimo_terceiro(func, competencia, rub):
                 _gravar(competencia, d)
                 avisos += [f"{func.nome}: {a}" for a in d.avisos]
@@ -427,6 +483,7 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
             for fe in minhas:
                 if (fe.data_pagamento.year, fe.data_pagamento.month) == (competencia.ano, competencia.mes):
                     recibo = _recibo_ferias(fe, competencia, rub)
+                    _sem_pensao(func, "o recibo de férias")
                     base_inss_ferias += recibo.soma(lambda r: r.inc_cp == "11")
                     inss_retido += -recibo.soma(lambda r: r.papel == "inss_ferias")
                     _gravar(competencia, recibo)

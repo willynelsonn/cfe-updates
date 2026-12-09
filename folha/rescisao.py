@@ -245,4 +245,8 @@ def problemas_rescisao(resc: Rescisao) -> list[tuple[str, str, str]]:
     if resc.motivo in {"07", "08"} and resc.tipo_aviso == "indenizado":
         saida.append(("Aviso indenizado em pedido de demissão",
                       "No pedido de demissão quem cumpre o aviso é o empregado.", "CLT art. 487"))
+    if resc.funcionario.dependentes.filter(pensao_percentual__gt=0).exists():
+        saida.append(("Pensão alimentícia não calculada",
+                      "A rescisão não desconta a pensão sozinha. Lance à mão conforme a sentença.",
+                      "Sentença judicial"))
     return saida
