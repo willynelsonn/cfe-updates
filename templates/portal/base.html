@@ -40,7 +40,8 @@
   {% if user.is_authenticated and not user.is_staff and empresa_ativa %}
   <nav class="portal-menu" aria-label="Menu">
     <a href="{% url 'portal:inicio' %}"{% if request.resolver_match.url_name == "inicio" %} aria-current="page"{% endif %}>Início</a>
-    <a href="{% url 'portal:pedidos' %}"{% if request.resolver_match.url_name != "inicio" and request.resolver_match.url_name != "como_usar" %} aria-current="page"{% endif %}>Pedidos</a>
+    <a href="{% url 'portal:pedidos' %}"{% if request.resolver_match.url_name|slice:":6" == "pedido" %} aria-current="page"{% endif %}>Pedidos</a>
+    <a href="{% url 'portal:holerites' %}"{% if request.resolver_match.url_name|slice:":9" == "holerites" %} aria-current="page"{% endif %}>Holerites</a>
     <a href="{% url 'portal:como_usar' %}"{% if request.resolver_match.url_name == "como_usar" %} aria-current="page"{% endif %}>Como usar</a>
   </nav>
   {% endif %}

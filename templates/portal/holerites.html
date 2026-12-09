@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+{% block title %}Holerites{% endblock %}
+{% block conteudo %}
+<h1>Seus <em>holerites</em></h1>
+<p class="muted" style="margin:0 0 14px">Aparecem aqui as folhas que o escritório já fechou.</p>
+{% for f in folhas %}
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+  <strong>{{ f }}</strong>
+  <a class="btn primario pequeno" href="{% url 'portal:holerites_mes' f.pk %}">Abrir</a>
+</div>
+{% empty %}
+<div class="card">Ainda não há folha fechada. Quando o escritório fechar, ela aparece aqui.</div>
+{% endfor %}
+{% endblock %}

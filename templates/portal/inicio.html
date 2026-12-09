@@ -37,8 +37,9 @@
   <h1>Tudo certo, <em>{{ user.first_name|default:"bem-vinda" }}</em></h1>
   <div class="card">
     <p style="margin:0 0 4px"><strong>{{ empresa.razao_social }}</strong></p>
-    <p class="muted" style="margin:0">O escritório já cuida da folha da sua empresa. Em breve, pagamentos e holerites aparecem aqui.</p>
+    <p class="muted" style="margin:0">O escritório já cuida da folha da sua empresa. Os holerites das folhas fechadas ficam em Holerites.</p>
   </div>
+  <a class="btn grande" href="{% url 'portal:holerites' %}" style="width:100%;margin-bottom:10px">Ver holerites</a>
   <a class="btn primario grande" href="{% url 'portal:pedido_novo' %}" style="width:100%;margin-bottom:10px">Fazer um pedido</a>
   <p style="text-align:center;margin:0"><a href="{% url 'portal:pedidos' %}">Ver meus pedidos</a></p>
 {% endif %}

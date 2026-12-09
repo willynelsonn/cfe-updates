@@ -146,6 +146,11 @@ PEDIDO = ("pedido", "Fazer um pedido ao escritório", "Contratação, saída, f�
     (r"^/cliente/pedidos/novo/[^/]+/$", SALVAR, "Clique em Enviar ao escritório."),
 ])
 
+HOLERITES_DA_DONA = ("holerites", "Ver os holerites", "Das folhas que o escritório já fechou.", [
+    _menu("/cliente/holerites/", "Holerites"),
+    (r"^/cliente/holerites/$", 'main a[href^="/cliente/holerites/"]', "Clique em Abrir na folha do mês."),
+])
+
 
 def _montar(request):
     user = request.user
@@ -156,7 +161,7 @@ def _montar(request):
     if usa_sistema(empresa):
         lista = [ADMITIR, _folha(empresa.cliente_envia), HOLERITE]
     if empresas_do_usuario(user).filter(situacao="ativa").exists():
-        lista = [PEDIDO] + lista
+        lista = [PEDIDO, HOLERITES_DA_DONA] + lista
     return lista
 
 

@@ -1,12 +1,14 @@
 from django.urls import path
 
-from . import calculadora, escritorio, guias, pedidos, views
+from . import calculadora, escritorio, guias, holerites, pedidos, views
 
 app_name = "portal"
 
 urlpatterns = [
     path("como-usar/", guias.como_usar, name="como_usar"),
     path("cliente/", views.inicio, name="inicio"),
+    path("cliente/holerites/", holerites.lista, name="holerites"),
+    path("cliente/holerites/<int:pk>/", holerites.mes, name="holerites_mes"),
     path("cliente/pedidos/", pedidos.lista, name="pedidos"),
     path("cliente/pedidos/custo/", pedidos.custo, name="pedido_custo"),
     path("cliente/pedidos/novo/", pedidos.novo, name="pedido_novo"),
