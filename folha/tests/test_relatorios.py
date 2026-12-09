@@ -62,3 +62,49 @@ class RelatoriosTests(TestCase):
         self.client.logout()
         r = self.client.get("/folha/relatorios/resumo-folha/")
         self.assertEqual(r.status_code, 302)
+
+
+class RelatoriosDeRotinaTests(RelatoriosTests):
+    """Vale-transporte, salário-família, horas extras e tempo de serviço batem com os holerites."""
+
+    def _soma_itens(self, *papeis):
+        from folha.models import ItemHolerite
+
+        itens = ItemHolerite.objects.filter(holerite__competencia=self.comp, holerite__tipo="folha",
+                                            rubrica__papel__in=papeis)
+        return sum((i.valor for i in itens), Decimal("0"))
+
+    def _total(self, funcao, coluna):
+        from folha.relatorios import Filtros
+
+        rel = funcao(self.comp.empresa, Filtros(competencia=self.comp, ano=self.comp.ano))
+        total = rel.secoes[0].total
+        return total[coluna] if total else Decimal("0")
+
+    def test_vale_transporte_bate_com_o_desconto_do_holerite(self):
+        from folha.relatorios import relatorio_vale_transporte
+
+        self.assertEqual(self._total(relatorio_vale_transporte, 3), self._soma_itens("vale_transporte"))
+
+    def test_salario_familia_bate_com_os_holerites(self):
+        from folha.relatorios import relatorio_salario_familia
+
+        esperado = sum((h.salario_familia for h in Holerite.objects.filter(competencia=self.comp, tipo="folha")),
+                       Decimal("0"))
+        self.assertEqual(self._total(relatorio_salario_familia, 3), esperado)
+
+    def test_horas_extras_bate_com_os_holerites(self):
+        from folha.relatorios import relatorio_horas_extras
+
+        self.assertEqual(self._total(relatorio_horas_extras, 8),
+                         self._soma_itens("he50", "he100", "dsr_he", "ad_noturno"))
+
+    def test_proximo_aniversario_de_admissao(self):
+        from datetime import date
+
+        from folha.relatorios import _proximo_aniversario
+
+        self.assertEqual(_proximo_aniversario(date(2020, 3, 10), date(2026, 3, 10)), date(2026, 3, 10))
+        self.assertEqual(_proximo_aniversario(date(2020, 3, 10), date(2026, 3, 11)), date(2027, 3, 10))
+        self.assertEqual(_proximo_aniversario(date(2020, 2, 29), date(2026, 3, 1)), date(2027, 2, 28))
+

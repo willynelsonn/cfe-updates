@@ -868,6 +868,119 @@ def ficha_registro(empresa, f: Filtros) -> Relatorio:
     )
 
 
+def _itens_por_papel(hs) -> dict[str, list[Decimal]]:
+    """Soma, por papel da rubrica, a referência (horas, dias) e o valor dos holerites de uma pessoa."""
+    soma: dict[str, list[Decimal]] = defaultdict(lambda: [ZERO, ZERO])
+    for h in hs:
+        for i in h.itens.all():
+            if i.rubrica.papel:
+                soma[i.rubrica.papel][0] += i.referencia or ZERO
+                soma[i.rubrica.papel][1] += i.valor
+    return soma
+
+
+def _folha_com_itens(comp):
+    return _holerites(comp).filter(tipo="folha").prefetch_related("itens__rubrica")
+
+
+def relatorio_vale_transporte(empresa, f: Filtros) -> Relatorio:
+    comp = f.competencia
+    if not comp:
+        return _sem_competencia()
+    linhas = []
+    for fu, hs in _por_funcionario(_folha_com_itens(comp)):
+        if fu.vale_transporte <= 0:
+            continue
+        descontado = _itens_por_papel(hs)["vale_transporte"][1]
+        linhas.append([fu.matricula, fu.nome, fu.vale_transporte, descontado, fu.vale_transporte - descontado])
+    total = ["", "Total", _soma(l[2] for l in linhas), _soma(l[3] for l in linhas), _soma(l[4] for l in linhas)]
+    return Relatorio(
+        "Vale-transporte", str(comp),
+        [Coluna("Matrícula"), Coluna("Nome"), Coluna("Vale-transporte (R$)", "moeda"),
+         Coluna("Descontado do funcionário (R$)", "moeda"), Coluna("Custo da empresa (R$)", "moeda")],
+        [Secao(linhas=linhas, total=total if linhas else None)],
+        notas=["O valor do vale-transporte é o do cadastro do funcionário; confira se ele mudou no mês.",
+               "O desconto é o que foi calculado no holerite."],
+        vazio="Nenhum funcionário com vale-transporte nesta folha.",
+    )
+
+
+def relatorio_salario_familia(empresa, f: Filtros) -> Relatorio:
+    comp = f.competencia
+    if not comp:
+        return _sem_competencia()
+    linhas = []
+    for fu, hs in _por_funcionario(_holerites(comp).filter(tipo="folha")):
+        valor = _soma(h.salario_familia for h in hs)
+        if valor > 0:
+            cotas = fu.dependentes.filter(dependente_salario_familia=True).count()
+            linhas.append([fu.matricula, fu.nome, cotas, valor])
+    total = ["", "Total", sum(l[2] for l in linhas), _soma(l[3] for l in linhas)]
+    return Relatorio(
+        "Salário-família", str(comp),
+        [Coluna("Matrícula"), Coluna("Nome"), Coluna("Dependentes com direito", "inteiro"),
+         Coluna("Valor pago (R$)", "moeda")],
+        [Secao(linhas=linhas, total=total if linhas else None)],
+        notas=["A empresa paga o salário-família e desconta do que recolhe de INSS."],
+        vazio="Nenhum salário-família nesta folha.",
+    )
+
+
+def relatorio_horas_extras(empresa, f: Filtros) -> Relatorio:
+    comp = f.competencia
+    if not comp:
+        return _sem_competencia()
+    linhas = []
+    for fu, hs in _por_funcionario(_folha_com_itens(comp)):
+        s = _itens_por_papel(hs)
+        valores = [s["he50"][1], s["he100"][1], s["dsr_he"][1], s["ad_noturno"][1]]
+        if any(valores):
+            linhas.append([fu.matricula, fu.nome, s["he50"][0], valores[0], s["he100"][0], valores[1], valores[2],
+                           valores[3], _soma(valores)])
+    total = ["", "Total", _soma(l[2] for l in linhas), _soma(l[3] for l in linhas), _soma(l[4] for l in linhas),
+             _soma(l[5] for l in linhas), _soma(l[6] for l in linhas), _soma(l[7] for l in linhas),
+             _soma(l[8] for l in linhas)]
+    return Relatorio(
+        "Horas extras e adicional noturno", str(comp),
+        [Coluna("Matrícula"), Coluna("Nome"), Coluna("Horas 50%", "numero"), Coluna("Valor 50% (R$)", "moeda"),
+         Coluna("Horas 100%", "numero"), Coluna("Valor 100% (R$)", "moeda"), Coluna("DSR (R$)", "moeda"),
+         Coluna("Adic. noturno (R$)", "moeda"), Coluna("Total (R$)", "moeda")],
+        [Secao(linhas=linhas, total=total if linhas else None)],
+        paisagem=True,
+        vazio="Nenhuma hora extra ou adicional noturno nesta folha.",
+    )
+
+
+def _proximo_aniversario(admissao: date, hoje: date) -> date:
+    def no_ano(ano):
+        try:
+            return admissao.replace(year=ano)
+        except ValueError:  # admitido em 29/02
+            return date(ano, 2, 28)
+    prox = no_ano(hoje.year)
+    return prox if prox >= hoje else no_ano(hoje.year + 1)
+
+
+def tempo_de_servico(empresa, f: Filtros) -> Relatorio:
+    hoje = timezone.localdate()
+    qs = Funcionario.objects.filter(empresa=empresa, data_desligamento__isnull=True).select_related("cargo")
+    linhas = []
+    for fu in qs.order_by("data_admissao", "nome"):
+        completos = _tempo(fu.data_admissao, hoje)
+        anos = (hoje.year - fu.data_admissao.year) - ((hoje.month, hoje.day) < (fu.data_admissao.month,
+                                                                               fu.data_admissao.day))
+        prox = _proximo_aniversario(fu.data_admissao, hoje)
+        linhas.append([fu.matricula, fu.nome, fu.cargo.nome, fu.data_admissao, completos, max(anos, 0), prox])
+    return Relatorio(
+        "Tempo de serviço", f"Funcionários ativos em {hoje:%d/%m/%Y}",
+        [Coluna("Matrícula"), Coluna("Nome"), Coluna("Cargo"), Coluna("Admissão", "data"), Coluna("Tempo de casa"),
+         Coluna("Anos completos", "inteiro"), Coluna("Próximo aniversário de admissão", "data")],
+        [Secao(linhas=linhas)],
+        paisagem=True,
+        vazio="Nenhum funcionário ativo.",
+    )
+
+
 # ---------------------------------------------------------------------------
 # Catálogo
 # ---------------------------------------------------------------------------
@@ -928,6 +1041,18 @@ RELATORIOS = [
          aniversariantes),
     Tipo("dependentes", "Dependentes", "Pessoas", "Dependentes para IRRF e salário-família.", (),
          relacao_dependentes),
+    Tipo("vale-transporte", "Vale-transporte", "Folha do mês",
+         "O vale-transporte de cada funcionário, o que foi descontado e o custo da empresa.", ("competencia",),
+         relatorio_vale_transporte),
+    Tipo("salario-familia", "Salário-família", "Folha do mês",
+         "Quem recebeu salário-família no mês, com o número de dependentes e o valor.", ("competencia",),
+         relatorio_salario_familia),
+    Tipo("horas-extras", "Horas extras e adicional noturno", "Folha do mês",
+         "Horas e valores de hora extra 50% e 100%, DSR e adicional noturno de cada funcionário.",
+         ("competencia",), relatorio_horas_extras),
+    Tipo("tempo-servico", "Tempo de serviço", "Pessoas",
+         "Há quanto tempo cada funcionário ativo está na empresa e quando faz aniversário de admissão.", (),
+         tempo_de_servico),
     Tipo("ficha-registro", "Ficha de registro", "Pessoas",
          "Os dados cadastrais de cada funcionário em uma folha, para conferir e arquivar.",
          ("funcionario", "situacao"), ficha_registro),
