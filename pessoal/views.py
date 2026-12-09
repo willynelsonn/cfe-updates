@@ -155,6 +155,10 @@ class FuncionarioDetailView(EmpresaRequiredMixin, DetailView):
         from folha.custo import custo_funcionario
 
         ctx["custo"] = custo_funcionario(self.object)
+        from folha.forms import DescontoFixoForm
+
+        ctx["descontos_fixos"] = self.object.descontos_fixos.select_related("rubrica")
+        ctx["form_desconto"] = DescontoFixoForm(empresa=self.object.empresa)
         hoje = timezone.localdate()
         fim = self.object.data_desligamento or hoje
         dias = (fim - self.object.data_admissao).days

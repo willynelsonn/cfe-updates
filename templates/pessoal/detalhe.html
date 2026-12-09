@@ -51,6 +51,22 @@
         {% empty %}<tr><td colspan="7" class="muted">Sem dependentes.</td></tr>{% endfor %}</tbody>
       </table>
     </section>
+    <section class="card">
+      <h2>Descontos fixos</h2>
+      <p class="dica">Consignado, plano de saúde, mensalidade sindical... Entram na folha pelo botão "Lançar descontos fixos" da folha do mês.</p>
+      <table>
+        <thead><tr><th>Rubrica</th><th class="num">Valor</th><th>Início</th><th>Parcelas</th><th>Obs.</th><th></th></tr></thead>
+        <tbody>{% for d in descontos_fixos %}<tr><td>{{ d.rubrica.descricao }}</td><td class="num">{{ d.valor|moeda }}</td><td>{{ d.mes_inicio|stringformat:"02d" }}/{{ d.ano_inicio }}</td><td>{{ d.parcelas|default:"sem fim" }}</td><td>{{ d.observacao }}</td>
+          <td class="direita"><form class="inline" method="post" action="{% url 'folha:desconto_excluir' d.pk %}" data-confirmar="Excluir este desconto fixo?">{% csrf_token %}<button class="btn pequeno fantasma perigo">Excluir</button></form></td></tr>
+        {% empty %}<tr><td colspan="6" class="muted">Nenhum desconto fixo.</td></tr>{% endfor %}</tbody>
+      </table>
+      <details style="margin-top:10px"><summary>Adicionar desconto fixo</summary>
+        <form method="post" action="{% url 'folha:desconto_novo' f.pk %}">{% csrf_token %}
+          <div class="form-grid">{% for campo in form_desconto %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>{{ campo }}{% if campo.help_text %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}</div>
+          <p><button class="btn">Salvar desconto fixo</button></p>
+        </form>
+      </details>
+    </section>
     {% if escritorio %}<section class="card">
       <h2>Documentos para imprimir</h2>
       <p class="dica">Modelos já preenchidos com os dados da pessoa. Revise o texto antes de usar.</p>

@@ -240,6 +240,36 @@ class Competencia(models.Model):
         return self.status != "fechada"
 
 
+class DescontoFixo(models.Model):
+    """Desconto que se repete todo mês (consignado, plano de saúde, mensalidade sindical...).
+
+    Não entra no cálculo sozinho: o botão da folha do mês cria os lançamentos, que ficam visíveis.
+    """
+
+    funcionario = models.ForeignKey(
+        Funcionario, on_delete=models.CASCADE, related_name="descontos_fixos", verbose_name="funcionário"
+    )
+    rubrica = models.ForeignKey(Rubrica, on_delete=models.PROTECT)
+    valor = models.DecimalField("valor mensal (R$)", max_digits=12, decimal_places=2)
+    ano_inicio = models.PositiveSmallIntegerField("ano do 1º desconto")
+    mes_inicio = models.PositiveSmallIntegerField("mês do 1º desconto")
+    parcelas = models.PositiveSmallIntegerField(
+        "número de parcelas", null=True, blank=True, help_text="Deixe vazio se não tem fim (ex.: plano de saúde)."
+    )
+    observacao = models.CharField("observação", max_length=100, blank=True)
+
+    class Meta:
+        ordering = ["ano_inicio", "mes_inicio", "pk"]
+
+    def __str__(self):
+        return f"{self.rubrica.descricao} de {self.funcionario}"
+
+    def parcela_em(self, ano: int, mes: int) -> int | None:
+        """Número da parcela no mês, ou None se o desconto não vale nesse mês."""
+        n = (ano - self.ano_inicio) * 12 + mes - self.mes_inicio + 1
+        return n if n >= 1 and (self.parcelas is None or n <= self.parcelas) else None
+
+
 class Lancamento(models.Model):
     """Evento variável do mês: horas extras, faltas, comissões, descontos..."""
 
@@ -257,6 +287,8 @@ class Lancamento(models.Model):
         help_text="Valor em R$ (para rubricas sem cálculo automático).",
     )
     observacao = models.CharField("observação", max_length=200, blank=True)
+    origem = models.ForeignKey(DescontoFixo, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="lancamentos")
 
     class Meta:
         ordering = ["funcionario__nome", "rubrica__codigo"]

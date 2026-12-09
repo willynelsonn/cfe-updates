@@ -8,7 +8,7 @@ from portal.anexos import tipo_do_arquivo
 
 from . import calculo as c
 from .conformidade import CRITICO, problemas_ferias
-from .models import Competencia, Convencao, Ferias, Lancamento, Rubrica
+from .models import Competencia, Convencao, DescontoFixo, Ferias, Lancamento, Rubrica
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -57,6 +57,34 @@ class CompetenciaForm(forms.ModelForm):
                 self.add_error("data_adiantamento_13", "A 1ª parcela deve ser paga dentro do mês desta competência.")
             elif ad > date(ano, 11, 30):
                 self.add_error("data_adiantamento_13", "A 1ª parcela do 13º vence em 30/11 (Lei 4.749/1965, art. 2º).")
+        return dados
+
+
+class DescontoFixoForm(forms.ModelForm):
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Só descontos de lançamento livre: os calculados (INSS, IRRF, VT...) não podem se repetir à mão.
+        self.fields["rubrica"].queryset = Rubrica.objects.filter(empresa=empresa, ativa=True, tipo=2, papel="")
+        self.fields["rubrica"].help_text = "Falta a rubrica? Cadastre em Rubricas, como desconto."
+        if not self.is_bound:
+            hoje = date.today()
+            self.initial.setdefault("ano_inicio", hoje.year)
+            self.initial.setdefault("mes_inicio", hoje.month)
+
+    class Meta:
+        model = DescontoFixo
+        fields = ["rubrica", "valor", "ano_inicio", "mes_inicio", "parcelas", "observacao"]
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("valor") is not None and dados["valor"] <= 0:
+            self.add_error("valor", "Informe um valor maior que zero.")
+        if dados.get("mes_inicio") and not 1 <= dados["mes_inicio"] <= 12:
+            self.add_error("mes_inicio", "Mês de 1 a 12.")
+        if dados.get("ano_inicio") and not 2000 <= dados["ano_inicio"] <= 2100:
+            self.add_error("ano_inicio", "Ano inválido.")
+        if dados.get("parcelas") == 0:
+            self.add_error("parcelas", "Deixe vazio ou informe pelo menos 1 parcela.")
         return dados
 
 

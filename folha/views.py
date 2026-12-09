@@ -28,9 +28,15 @@ from portal.aprovacao import aprovar, contexto, iniciais, pedido_em_aberto
 from . import calculo as c
 from .conformidade import problemas_ferias, proximo_periodo_aquisitivo
 from .custo import aliquota_encargos, custo_mensal, custos_da_empresa, liquido_estimado
-from .forms import CompetenciaForm, ConvencaoForm, FechamentoForm, FeriasForm, LancamentoForm, RescisaoForm, RubricaForm
+from .forms import (
+    CompetenciaForm, ConvencaoForm, DescontoFixoForm, FechamentoForm, FeriasForm, LancamentoForm, RescisaoForm,
+    RubricaForm,
+)
 from .guias import atualizar_guias, emitir_darf
-from .models import Competencia, Convencao, Ferias, Guia, Holerite, Lancamento, Rescisao, Rubrica, criar_rubricas_padrao
+from .models import (
+    Competencia, Convencao, DescontoFixo, Ferias, Guia, Holerite, Lancamento, Rescisao, Rubrica,
+    criar_rubricas_padrao,
+)
 from .rescisao import REGRAS, ErroRescisao, calcular_rescisao, problemas_rescisao
 from .servico import ErroCalculo, calcular_competencia, calcular_ferias, resumo_encargos
 from .tabelas import tabela_atualizada, tabelas_do_ano
@@ -160,6 +166,8 @@ def competencia(request, pk):
         "form_lancamento": LancamentoForm(competencia=comp) if not comp.decimo_terceiro else None,
         "lancamentos": comp.lancamentos.select_related("funcionario", "rubrica"),
         "tem_adiantamento": comp.lancamentos.filter(rubrica__codigo="9200").exists(),
+        "descontos_fixos": sum(1 for d in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa)
+                               if d.parcela_em(comp.ano, comp.mes)),
         "holerites": holerites,
         "resumo": resumo_encargos(comp) if holerites else None,
         "form_fechamento": FechamentoForm(),
@@ -257,6 +265,62 @@ def adiantamento_recibos(request, pk):
     return render(request, "folha/adiantamento_recibos.html", {
         "c": comp, "empresa": comp.empresa, "lancamentos": lancs, "hoje": timezone.localdate(),
     })
+
+
+@login_required
+@require_POST
+def desconto_novo(request, pk):
+    if request.empresa is None:
+        raise Http404
+    func = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
+    form = DescontoFixoForm(request.POST, empresa=request.empresa)
+    if form.is_valid():
+        form.instance.funcionario = func
+        form.save()
+        messages.success(request, "Desconto fixo cadastrado. Ele entra na folha quando você clicar em "
+                                  "\"Lançar descontos fixos\" na folha do mês.")
+    else:
+        for campo, erros in form.errors.items():
+            messages.error(request, f"{form.fields[campo].label if campo in form.fields else ''}: {' '.join(erros)}")
+    return redirect("pessoal:detalhe", pk=func.pk)
+
+
+@login_required
+@require_POST
+def desconto_excluir(request, pk):
+    desc = get_object_or_404(DescontoFixo, pk=pk, funcionario__empresa=request.empresa)
+    func = desc.funcionario
+    desc.delete()  # lançamentos já feitos ficam (origem vira vazia); folhas abertas: recalcular
+    messages.success(request, "Desconto fixo excluído. Lançamentos de folhas já feitas não mudam.")
+    return redirect("pessoal:detalhe", pk=func.pk)
+
+
+@login_required
+@require_POST
+def descontos_lancar(request, pk):
+    """Cria (ou refaz) na folha do mês os lançamentos dos descontos fixos que valem neste mês."""
+    comp = _competencia(request, pk)
+    if not comp.editavel or comp.decimo_terceiro:
+        messages.error(request, "Esta folha não aceita lançamentos.")
+        return redirect("folha:competencia", pk=pk)
+    comp.lancamentos.filter(origem__isnull=False).delete()
+    feitos = 0
+    for desc in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa, rubrica__ativa=True).select_related(
+            "funcionario", "rubrica"):
+        n = desc.parcela_em(comp.ano, comp.mes)
+        if n is None or not desc.funcionario.ativo_na_competencia(comp.ano, comp.mes):
+            continue
+        parcela = f"parcela {n} de {desc.parcelas}" if desc.parcelas else "mensal"
+        Lancamento.objects.create(
+            competencia=comp, funcionario=desc.funcionario, rubrica=desc.rubrica, valor=desc.valor, origem=desc,
+            observacao=f"Desconto fixo ({parcela}){' · ' + desc.observacao if desc.observacao else ''}"[:200],
+        )
+        feitos += 1
+    comp.status = "aberta"
+    comp.save(update_fields=["status"])
+    messages.success(request, f"{feitos} desconto(s) fixo(s) lançado(s). Clique em Calcular para atualizar os "
+                              "holerites.")
+    return redirect("folha:competencia", pk=pk)
 
 
 @login_required

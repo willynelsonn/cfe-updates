@@ -85,6 +85,7 @@
     {% for campo in form_lancamento %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>{{ campo }}{% if campo.help_text %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}
   </div>
   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Adicionar lançamento</button>
+  {% if descontos_fixos %}<button class="btn fantasma" formaction="{% url 'folha:descontos_lancar' c.pk %}" formnovalidate title="Cria os lançamentos de consignado, plano de saúde e outros descontos fixos que valem neste mês">Lançar descontos fixos ({{ descontos_fixos }})</button>{% endif %}
   <a class="btn fantasma" href="{% url 'folha:adiantamento' c.pk %}" title="Lança o adiantamento salarial de várias pessoas de uma vez">Adiantamento salarial em lote</a></p>
 </form>
 {% endif %}
