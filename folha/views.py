@@ -166,8 +166,10 @@ def competencia(request, pk):
         "form_lancamento": LancamentoForm(competencia=comp) if not comp.decimo_terceiro else None,
         "lancamentos": comp.lancamentos.select_related("funcionario", "rubrica"),
         "tem_adiantamento": comp.lancamentos.filter(rubrica__codigo="9200").exists(),
-        "descontos_fixos": sum(1 for d in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa)
-                               if d.parcela_em(comp.ano, comp.mes)),
+        "descontos_fixos": sum(
+            1 for d in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa, rubrica__ativa=True)
+            .select_related("funcionario")
+            if d.parcela_em(comp.ano, comp.mes) and d.funcionario.ativo_na_competencia(comp.ano, comp.mes)),
         "holerites": holerites,
         "resumo": resumo_encargos(comp) if holerites else None,
         "form_fechamento": FechamentoForm(),
@@ -281,7 +283,8 @@ def desconto_novo(request, pk):
                                   "\"Lançar descontos fixos\" na folha do mês.")
     else:
         for campo, erros in form.errors.items():
-            messages.error(request, f"{form.fields[campo].label if campo in form.fields else ''}: {' '.join(erros)}")
+            rotulo = f"{form.fields[campo].label}: " if campo in form.fields else ""
+            messages.error(request, rotulo + " ".join(erros))
     return redirect("pessoal:detalhe", pk=func.pk)
 
 
@@ -290,8 +293,15 @@ def desconto_novo(request, pk):
 def desconto_excluir(request, pk):
     desc = get_object_or_404(DescontoFixo, pk=pk, funcionario__empresa=request.empresa)
     func = desc.funcionario
-    desc.delete()  # lançamentos já feitos ficam (origem vira vazia); folhas abertas: recalcular
-    messages.success(request, "Desconto fixo excluído. Lançamentos de folhas já feitas não mudam.")
+    abertas = desc.lancamentos.exclude(competencia__status="fechada")
+    comps = {l.competencia for l in abertas.select_related("competencia")}
+    abertas.delete()
+    for comp in comps:
+        comp.status = "aberta"
+        comp.save(update_fields=["status"])
+    desc.delete()  # folhas fechadas mantêm o lançamento (origem vira vazia)
+    messages.success(request, "Desconto fixo excluído." + (
+        f" Saiu também de {len(comps)} folha(s) aberta(s): calcule de novo." if comps else ""))
     return redirect("pessoal:detalhe", pk=func.pk)
 
 

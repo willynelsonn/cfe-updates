@@ -71,3 +71,24 @@ class DescontosFixosTests(TestCase):
         self.assertContains(self.client.get(reverse("pessoal:detalhe", args=[self.f.pk])), "Empréstimo consignado")
         self.assertContains(self.client.get(reverse("folha:competencia", args=[self.comp.pk])),
                             "Lançar descontos fixos (1)")
+
+    def test_excluir_tira_da_folha_aberta_e_mantem_na_fechada(self):
+        fechada = competencia(self.e, ano=2026, mes=9)
+        d = DescontoFixo.objects.create(funcionario=self.f, rubrica=self.rub, valor=80, ano_inicio=2026, mes_inicio=9)
+        for comp in (fechada, self.comp):
+            Lancamento.objects.create(competencia=comp, funcionario=self.f, rubrica=self.rub, valor=80, origem=d)
+        fechada.status = "fechada"
+        fechada.save(update_fields=["status"])
+        self.client.post(reverse("folha:desconto_excluir", args=[d.pk]))
+        self.assertFalse(Lancamento.objects.filter(competencia=self.comp).exists())
+        self.assertTrue(Lancamento.objects.filter(competencia=fechada).exists())
+
+    def test_copia_de_seguranca_leva_os_descontos_fixos(self):
+        import io
+        import zipfile
+
+        DescontoFixo.objects.create(funcionario=self.f, rubrica=self.rub, valor=50, ano_inicio=2026, mes_inicio=10,
+                                    observacao="Banco X")
+        r = self.client.post(f"/empresas/{self.e.pk}/copia/")
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        self.assertIn("Banco X", z.read("descontos_fixos.csv").decode("utf-8-sig"))

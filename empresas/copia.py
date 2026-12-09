@@ -18,7 +18,9 @@ SEM_FOLHA = {"certificado", "certificado_senha_cifrada", "pdf", "arquivo", "xml"
 
 def _tabelas(empresa):
     from esocial.models import Evento
-    from folha.models import Competencia, Convencao, Ferias, Guia, Holerite, ItemHolerite, Lancamento, Rescisao, Rubrica
+    from folha.models import (
+        Competencia, Convencao, DescontoFixo, Ferias, Guia, Holerite, ItemHolerite, Lancamento, Rescisao, Rubrica,
+    )
     from pessoal.models import Cargo, Dependente, Funcionario
 
     from .models import Empresa
@@ -30,6 +32,7 @@ def _tabelas(empresa):
         ("dependentes", Dependente.objects.filter(funcionario__empresa=empresa)),
         ("rubricas", Rubrica.objects.filter(empresa=empresa)),
         ("competencias", Competencia.objects.filter(empresa=empresa)),
+        ("descontos_fixos", DescontoFixo.objects.filter(funcionario__empresa=empresa)),
         ("lancamentos", Lancamento.objects.filter(competencia__empresa=empresa)),
         ("holerites", Holerite.objects.filter(competencia__empresa=empresa)),
         ("itens_dos_holerites", ItemHolerite.objects.filter(holerite__competencia__empresa=empresa)),
