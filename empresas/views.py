@@ -81,6 +81,21 @@ def selecionar(request, pk):
 
 @login_required
 @user_passes_test(eh_escritorio)
+@require_POST
+def copia(request, pk):
+    from django.http import HttpResponse
+
+    from .copia import gerar_zip
+
+    empresa = get_object_or_404(Empresa, pk=pk)
+    logger.info("Cópia dos dados da empresa %s baixada por %s", empresa.pk, request.user.pk)
+    resposta = HttpResponse(gerar_zip(empresa), content_type="application/zip")
+    resposta["Content-Disposition"] = f'attachment; filename="copia-empresa-{empresa.pk}-{timezone.localdate():%Y-%m-%d}.zip"'
+    return resposta
+
+
+@login_required
+@user_passes_test(eh_escritorio)
 def certificado(request, pk):
     empresa = get_object_or_404(Empresa, pk=pk)
     form = CertificadoForm(request.POST or None, request.FILES or None)
