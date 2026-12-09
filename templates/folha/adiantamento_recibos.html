@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Recibos do adiantamento · {{ c }}{% endblock %}
+{% block content %}
+<div class="topo nao-imprimir"><h1>Recibos do adiantamento · {{ c }}</h1><div class="acoes"><button class="btn primario" onclick="window.print()">Imprimir</button></div></div>
+{% for l in lancamentos %}
+<div class="doc holerite">
+  <h2 style="text-align:center">RECIBO DE ADIANTAMENTO SALARIAL</h2>
+  <p><strong>{{ empresa.razao_social }}</strong> — CNPJ {{ empresa.nr_insc_formatado }}</p>
+  <p>Recebi de {{ empresa.razao_social }} a importância de <strong>{{ l.valor|moeda }}</strong>, como adiantamento do salário do mês {{ c }}, que será descontada na folha deste mês.</p>
+  <p>{{ l.funcionario.nome }} · CPF {{ l.funcionario.cpf_formatado }} · matrícula {{ l.funcionario.matricula }} · {{ l.funcionario.cargo.nome }}</p>
+  <p style="margin-top:28px">{{ empresa.municipio|default:"________________" }}, {{ hoje|date:"d \d\e F \d\e Y" }}.</p>
+  <p style="margin-top:40px">_______________________________ {{ l.funcionario.nome }}</p>
+</div>
+{% empty %}<p class="muted">Nenhum adiantamento lançado nesta folha.</p>{% endfor %}
+{% endblock %}

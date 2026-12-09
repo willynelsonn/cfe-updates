@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Adiantamento salarial · {{ c }}{% endblock %}
+{% block content %}
+<div class="topo"><h1>Adiantamento salarial · folha de {{ c }}</h1><div class="acoes"><a class="btn fantasma" href="{% url 'folha:competencia' c.pk %}">Voltar</a></div></div>
+<form method="get" class="card" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+  <div class="campo"><label for="pct">Percentual do salário</label><input id="pct" name="percentual" type="number" min="0" max="100" step="0.01" value="{{ percentual }}"></div>
+  <button class="btn">Recalcular valores</button>
+  <p class="dica" style="margin:0">O valor entra como desconto na folha deste mês. Não muda INSS, IRRF nem FGTS.</p>
+</form>
+<form method="post" class="card">
+  {% csrf_token %}<input type="hidden" name="percentual" value="{{ percentual }}">
+  <div class="tabela"><table>
+    <thead><tr><th><input type="checkbox" checked onclick="document.querySelectorAll('input[name=funcionario]').forEach(x=>x.checked=this.checked)" aria-label="Marcar todos"></th><th>Funcionário</th><th class="num">Salário</th><th class="num">Adiantamento</th><th class="num">Já lançado</th></tr></thead>
+    <tbody>{% for f, valor, ja in linhas %}<tr>
+      <td><input type="checkbox" name="funcionario" value="{{ f.pk }}" checked aria-label="{{ f.nome }}"></td>
+      <td>{{ f.nome }}</td><td class="num">{{ f.salario|moeda }}</td><td class="num">{{ valor|moeda }}</td><td class="num">{% if ja %}{{ ja|moeda }}{% else %}—{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="5" class="muted">Nenhum funcionário ativo nesta folha.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if c.editavel and linhas %}<p><button class="btn primario">Lançar adiantamento dos marcados</button> <span class="dica">Quem já tinha adiantamento neste mês fica com o valor novo.</span></p>{% endif %}
+</form>
+{% endblock %}

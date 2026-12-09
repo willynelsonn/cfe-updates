@@ -159,6 +159,7 @@ def competencia(request, pk):
         "etapa": etapa,
         "form_lancamento": LancamentoForm(competencia=comp) if not comp.decimo_terceiro else None,
         "lancamentos": comp.lancamentos.select_related("funcionario", "rubrica"),
+        "tem_adiantamento": comp.lancamentos.filter(rubrica__codigo="9200").exists(),
         "holerites": holerites,
         "resumo": resumo_encargos(comp) if holerites else None,
         "form_fechamento": FechamentoForm(),
@@ -194,6 +195,68 @@ def novo_lancamento(request, pk):
         for erro in form.errors.values():
             messages.error(request, " ".join(erro))
     return redirect("folha:competencia", pk=pk)
+
+
+ADIANTAMENTO_PADRAO = Decimal("40")  # premissa a confirmar pelo escritório
+
+
+def _rubrica_adiantamento(empresa) -> Rubrica:
+    criar_rubricas_padrao(empresa)
+    return Rubrica.objects.get(empresa=empresa, codigo="9200")
+
+
+@login_required
+def adiantamento(request, pk):
+    """Lança o adiantamento salarial (rubrica 9200) de várias pessoas de uma vez, em % do salário.
+
+    Só cria lançamentos de desconto na folha do mês; não muda INSS, IRRF nem FGTS.
+    """
+    comp = _competencia(request, pk)
+    if comp.decimo_terceiro:
+        raise Http404
+    rub = _rubrica_adiantamento(comp.empresa)
+    try:
+        pct = Decimal(request.POST.get("percentual") or request.GET.get("percentual") or ADIANTAMENTO_PADRAO)
+    except InvalidOperation:
+        pct = ADIANTAMENTO_PADRAO
+    pct = min(max(pct, Decimal("0")), Decimal("100"))
+    pessoas = [f for f in Funcionario.objects.filter(empresa=comp.empresa).order_by("nome")
+               if f.ativo_na_competencia(comp.ano, comp.mes)]
+    ja = {l.funcionario_id: l.valor for l in comp.lancamentos.filter(rubrica=rub)}
+    linhas = [(f, c.r2(f.salario * pct / 100), ja.get(f.pk)) for f in pessoas]
+
+    if request.method == "POST":
+        if not comp.editavel:
+            messages.error(request, "Folha fechada: não aceita novos lançamentos.")
+            return redirect("folha:competencia", pk=pk)
+        marcados = set(request.POST.getlist("funcionario"))
+        feitos = 0
+        for f, valor, _ in linhas:
+            if str(f.pk) in marcados and valor > 0:
+                comp.lancamentos.filter(funcionario=f, rubrica=rub).delete()
+                Lancamento.objects.create(competencia=comp, funcionario=f, rubrica=rub, valor=valor,
+                                          observacao=f"Adiantamento de {pct.normalize()}% do salário")
+                feitos += 1
+        if feitos:
+            comp.status = "aberta"
+            comp.save(update_fields=["status"])
+            messages.success(request, f"Adiantamento lançado para {feitos} pessoa(s). Clique em Calcular para "
+                                      "atualizar os holerites.")
+        else:
+            messages.warning(request, "Ninguém marcado: nada foi lançado.")
+        return redirect("folha:competencia", pk=pk)
+
+    return render(request, "folha/adiantamento.html", {"c": comp, "linhas": linhas, "percentual": pct})
+
+
+@login_required
+def adiantamento_recibos(request, pk):
+    comp = _competencia(request, pk)
+    rub = _rubrica_adiantamento(comp.empresa)
+    lancs = comp.lancamentos.filter(rubrica=rub).select_related("funcionario__cargo").order_by("funcionario__nome")
+    return render(request, "folha/adiantamento_recibos.html", {
+        "c": comp, "empresa": comp.empresa, "lancamentos": lancs, "hoje": timezone.localdate(),
+    })
 
 
 @login_required

@@ -84,12 +84,13 @@
   <div class="form-grid">
     {% for campo in form_lancamento %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>{{ campo }}{% if campo.help_text %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}
   </div>
-  <p><button class="btn">Adicionar lançamento</button></p>
+  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Adicionar lançamento</button>
+  <a class="btn fantasma" href="{% url 'folha:adiantamento' c.pk %}" title="Lança o adiantamento salarial de várias pessoas de uma vez">Adiantamento salarial em lote</a></p>
 </form>
 {% endif %}
 
 {% if lancamentos %}
-<h2>Lançamentos do mês</h2>
+<div class="card-cab"><h2>Lançamentos do mês</h2>{% if tem_adiantamento %}<a class="btn pequeno" target="_blank" href="{% url 'folha:adiantamento_recibos' c.pk %}">Recibos do adiantamento</a>{% endif %}</div>
 <div class="tabela"><table>
   <thead><tr><th>Funcionário</th><th>Rubrica</th><th class="num">Qtd.</th><th class="num">Valor</th><th>Obs.</th><th></th></tr></thead>
   <tbody>{% for l in lancamentos %}<tr><td>{{ l.funcionario.nome }}</td><td>{{ l.rubrica }}</td><td class="num">{{ l.quantidade|default_if_none:"" }}</td>

@@ -35,3 +35,35 @@ class AdiantamentoManualTests(TestCase):
         dep = self._folha(func)
         self.assertEqual(antes["liq"] - dep.liquido, Decimal("400.00"))
         self.assertEqual((dep.base_inss, dep.base_irrf, dep.base_fgts), (antes["inss"], antes["irrf"], antes["fgts"]))
+
+
+class AdiantamentoEmLoteTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("dados_demo", verbosity=0)
+        cls.comp = Competencia.objects.filter(tipo="mensal").first()
+        cls.comp.status = "aberta"
+        cls.comp.save(update_fields=["status"])
+
+    def setUp(self):
+        self.client.login(username="admin", password="admin")
+        self.client.post(f"/empresas/{self.comp.empresa_id}/selecionar/")
+
+    def test_lanca_percentual_so_para_os_marcados_e_substitui_o_anterior(self):
+        from django.urls import reverse
+
+        from pessoal.models import Funcionario
+
+        url = reverse("folha:adiantamento", args=[self.comp.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        pessoas = [f for f in Funcionario.objects.filter(empresa=self.comp.empresa)
+                   if f.ativo_na_competencia(self.comp.ano, self.comp.mes)][:2]
+        self.client.post(url, {"percentual": "40", "funcionario": [pessoas[0].pk]})
+        self.client.post(url, {"percentual": "30", "funcionario": [pessoas[0].pk]})
+        lancs = Lancamento.objects.filter(competencia=self.comp, rubrica__codigo="9200")
+        self.assertEqual(lancs.count(), 1)
+        self.assertEqual(lancs.get().valor, (pessoas[0].salario * Decimal("0.30")).quantize(Decimal("0.01")))
+        r = self.client.get(reverse("folha:adiantamento_recibos", args=[self.comp.pk]))
+        self.assertContains(r, "RECIBO DE ADIANTAMENTO SALARIAL")
+        self.assertContains(r, pessoas[0].nome)
+        self.assertNotContains(r, pessoas[1].nome)
