@@ -792,6 +792,82 @@ def contratos_a_vencer(empresa, f: Filtros) -> Relatorio:
     )
 
 
+def _dia(d) -> str:
+    return f"{d:%d/%m/%Y}" if d else ""
+
+
+def eventos_esocial(empresa, f: Filtros) -> Relatorio:
+    """O que foi enviado ao eSocial: situação de cada evento, recibo e o ambiente (testes ou produção)."""
+    from esocial.models import Evento
+
+    qs = Evento.objects.filter(empresa=empresa, criado_em__year=f.ano).order_by("-criado_em")
+    if f.mes:
+        qs = qs.filter(criado_em__month=f.mes)
+    eventos = list(qs.select_related("funcionario"))
+    periodo = f"{MESES[f.mes]} de {f.ano}" if f.mes else f"Ano de {f.ano}"
+    linhas = [[_dia(timezone.localtime(e.criado_em)), e.tipo, e.descricao, e.get_status_display(),
+               "Testes" if e.ambiente == 2 else "Produção", e.recibo,
+               "; ".join(str(m) for m in e.mensagens)[:200]] for e in eventos]
+    por_status = defaultdict(int)
+    for e in eventos:
+        por_status[e.get_status_display()] += 1
+    rel = Relatorio(
+        "Eventos do eSocial", periodo,
+        [Coluna("Gerado em", "data"), Coluna("Evento"), Coluna("Descrição"), Coluna("Situação"), Coluna("Ambiente"),
+         Coluna("Recibo"), Coluna("Mensagens")],
+        [Secao(linhas=linhas)],
+        paisagem=True,
+        notas=["Evento gerado em Testes não vale como enviado em Produção. Rejeitado ou com erro precisa de "
+               "correção na tela do eSocial."],
+    )
+    rel.resumo = [("Eventos", len(eventos), "inteiro")] + [(k, v, "inteiro") for k, v in sorted(por_status.items())]
+    return rel
+
+
+def ficha_registro(empresa, f: Filtros) -> Relatorio:
+    """Dados cadastrais de cada funcionário em uma folha, para conferir e arquivar."""
+    qs = Funcionario.objects.filter(empresa=empresa).select_related("cargo").order_by("nome")
+    if f.funcionario:
+        qs = qs.filter(pk=f.funcionario.pk)
+    elif f.situacao == "ativos":
+        qs = qs.filter(data_desligamento__isnull=True)
+    elif f.situacao == "desligados":
+        qs = qs.filter(data_desligamento__isnull=False)
+    campos = [Coluna("Campo"), Coluna("Informação")]
+    secoes = []
+    for fu in qs.prefetch_related("dependentes"):
+        endereco = ", ".join(p for p in [fu.logradouro, fu.numero, fu.complemento, fu.bairro] if p)
+        linhas = [
+            ["Matrícula", fu.matricula], ["Nome", fu.nome], ["Nome social", fu.nome_social], ["CPF", fu.cpf_formatado],
+            ["Nascimento", _dia(fu.data_nascimento)], ["Sexo", fu.get_sexo_display()],
+            ["Raça/cor", fu.get_raca_cor_display()], ["Estado civil", fu.get_estado_civil_display() or ""],
+            ["Grau de instrução", fu.get_grau_instrucao_display()],
+            ["Endereço", f"{endereco} - CEP {fu.cep} - {fu.uf}"], ["Telefone", fu.telefone], ["E-mail", fu.email],
+            ["Admissão", _dia(fu.data_admissao)], ["Cargo", f"{fu.cargo.nome} (CBO {fu.cargo.cbo})"],
+            ["Categoria", fu.get_categoria_display()], ["Tipo de contrato", fu.get_tipo_contrato_display()],
+            ["Término do contrato", _dia(fu.data_termino)],
+            ["Jornada", f"{fu.horas_semanais} h por semana. {fu.descricao_jornada}".strip()],
+            ["Salário mensal (R$)", f"{fu.salario:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")],
+            ["Insalubridade", fu.get_insalubridade_display()], ["Periculosidade", "Sim" if fu.periculosidade else "Não"],
+            ["Banco / agência / conta", " / ".join(p for p in [fu.banco, fu.agencia, fu.conta] if p)],
+            ["Chave PIX", fu.chave_pix],
+        ]
+        if fu.data_desligamento:
+            linhas += [["Desligamento", _dia(fu.data_desligamento)],
+                       ["Motivo", fu.get_motivo_desligamento_display()]]
+        for d in fu.dependentes.all():
+            linhas.append([f"Dependente ({d.get_tipo_display()})",
+                           f"{d.nome}, nascido em {_dia(d.data_nascimento)}"
+                           + (", IRRF" if d.dependente_irrf else "")
+                           + (", salário-família" if d.dependente_salario_familia else "")])
+        secoes.append(Secao(f"{fu.matricula} - {fu.nome}", [l for l in linhas if l[1] != ""], colunas=campos))
+    return Relatorio(
+        "Ficha de registro do funcionário", f"{len(secoes)} ficha(s)", campos, secoes,
+        notas=["Impressão dos dados cadastrais para conferência e arquivo. Confira se o modelo atende ao que o "
+               "escritório exige para o livro ou ficha de registro."],
+    )
+
+
 # ---------------------------------------------------------------------------
 # Catálogo
 # ---------------------------------------------------------------------------
@@ -852,6 +928,12 @@ RELATORIOS = [
          aniversariantes),
     Tipo("dependentes", "Dependentes", "Pessoas", "Dependentes para IRRF e salário-família.", (),
          relacao_dependentes),
+    Tipo("ficha-registro", "Ficha de registro", "Pessoas",
+         "Os dados cadastrais de cada funcionário em uma folha, para conferir e arquivar.",
+         ("funcionario", "situacao"), ficha_registro),
+    Tipo("eventos-esocial", "Eventos do eSocial", "eSocial",
+         "O que foi gerado e enviado, com situação, recibo e se foi em Testes ou Produção.",
+         ("ano", "mes_opcional"), eventos_esocial),
 ]
 POR_SLUG = {t.slug: t for t in RELATORIOS}
-GRUPOS = ["Folha do mês", "Anuais", "Controle", "Pessoas"]
+GRUPOS = ["Folha do mês", "Anuais", "Controle", "Pessoas", "eSocial"]
