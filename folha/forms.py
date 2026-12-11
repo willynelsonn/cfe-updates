@@ -14,6 +14,13 @@ DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
 class RubricaForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from django.conf import settings
+
+        if not settings.FOLHA_MEDIA_NOVA:  # desligada: marcar não teria efeito e enganaria
+            self.fields.pop("entra_na_media", None)
+
     class Meta:
         model = Rubrica
         fields = ["codigo", "descricao", "tipo", "natureza", "inc_cp", "inc_irrf", "inc_fgts", "papel", "ativa",

@@ -32,6 +32,7 @@ class MediaNovaTests(TestCase):
         return sum((i.valor for i in ItemHolerite.objects.filter(holerite__funcionario=self.f, rubrica__papel=papel)),
                    D("0"))
 
+    @override_settings(FOLHA_MEDIA_NOVA=False)
     def test_desligada_continua_media_dos_valores(self):
         antiga = media_variaveis(self.f, date(2026, 9, 1), date(2026, 10, 31))
         com_data = media_variaveis(self.f, date(2026, 9, 1), date(2026, 10, 31), date(2026, 11, 5))
@@ -58,3 +59,30 @@ class MediaNovaTests(TestCase):
         # Últimos 12 meses (usados no aviso) têm a comissão de dezembro; o 13º de 2026 (jan a fev) não.
         self.assertGreater(D(r.memoria["remuneracao"]), D(r.memoria["remuneracao_13"]))
         self.assertEqual(D(r.memoria["remuneracao_13"]), D("2200.00"))
+
+
+@override_settings(FOLHA_MEDIA_NOVA=True)
+class MediaNovaIgualAntigaSemAumentoTests(TestCase):
+    def test_mesmo_salario_da_o_mesmo_valor_da_media_antiga(self):
+        e = fabrica.empresa()
+        f = fabrica.funcionario(e, salario=D("2537.40"))
+        rub = rubricas_por_papel(e)
+        for mes, (h50, h100, noturno) in ((9, ("7.5", "4", "12")), (10, ("13", "0", "20.5"))):
+            comp = fabrica.competencia(e, ano=2026, mes=mes)
+            for papel, qtd in (("he50", h50), ("he100", h100), ("ad_noturno", noturno)):
+                if D(qtd):
+                    Lancamento.objects.create(competencia=comp, funcionario=f, rubrica=rub[papel], quantidade=D(qtd))
+            calcular_competencia(comp)
+        from folha.servico import PAPEIS_VARIAVEIS
+
+        soma = sum((i.valor for i in ItemHolerite.objects.filter(holerite__funcionario=f,
+                                                                  rubrica__papel__in=PAPEIS_VARIAVEIS)), D("0"))
+        nova = media_variaveis(f, date(2026, 9, 1), date(2026, 10, 31), date(2026, 11, 5))
+        self.assertLessEqual(abs(nova - c.r2(soma / 2)), D("0.02"))
+
+    def test_campo_entra_na_media_so_aparece_ligada(self):
+        from folha.forms import RubricaForm
+
+        self.assertIn("entra_na_media", RubricaForm().fields)
+        with self.settings(FOLHA_MEDIA_NOVA=False):
+            self.assertNotIn("entra_na_media", RubricaForm().fields)
