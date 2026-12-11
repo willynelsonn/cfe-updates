@@ -74,6 +74,7 @@ class Rubrica(models.Model):
         ("33", "33 - Retenção IRRF férias"),
         ("41", "41 - Dedução: previdência oficial mensal"),
         ("42", "42 - Dedução: previdência oficial 13º"),
+        ("51", "51 - Dedução: pensão alimentícia mensal"),
         ("73", "73 - Isento: indenização por rescisão"),
         ("74", "74 - Isento: abono pecuniário"),
     ]
@@ -93,6 +94,10 @@ class Rubrica(models.Model):
         help_text="Rubricas com papel são calculadas automaticamente pelo sistema.",
     )
     ativa = models.BooleanField(default=True)
+    entra_na_media = models.BooleanField(
+        "entra na média de férias, 13º e rescisão", default=False,
+        help_text="Para proventos variáveis lançados à mão (comissão, prêmio...). Média do valor em R$.",
+    )
 
     class Meta:
         ordering = ["codigo"]

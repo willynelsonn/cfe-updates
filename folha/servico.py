@@ -66,8 +66,17 @@ def rubricas_por_papel(empresa) -> dict[str, Rubrica]:
     return {r.papel: r for r in Rubrica.objects.filter(empresa=empresa, ativa=True).exclude(papel="")}
 
 
-def media_variaveis(funcionario: Funcionario, inicio: date, fim: date) -> Decimal:
+def valor_hora(funcionario: Funcionario, dia: date) -> tuple[Decimal, Decimal]:
+    """(valor da hora, divisor) na data: salário + periculosidade, dividido pelas horas do mês."""
+    divisor = c.divisor_horas(funcionario.horas_semanais, dia)
+    salario = funcionario.salario
+    return (salario + (salario * Decimal("0.30") if funcionario.periculosidade else 0)) / divisor, divisor
+
+
+def media_variaveis(funcionario: Funcionario, inicio: date, fim: date, data_ref: date | None = None) -> Decimal:
     """Média mensal de horas extras e adicional noturno no período (integram férias e 13º)."""
+    if settings.FOLHA_MEDIA_NOVA and data_ref:
+        return media_variaveis_nova(funcionario, inicio, fim, data_ref)
     hs = Holerite.objects.filter(
         funcionario=funcionario, tipo="folha", competencia__tipo="mensal",
         competencia__ano__gte=inicio.year, competencia__ano__lte=fim.year,
@@ -79,6 +88,38 @@ def media_variaveis(funcionario: Funcionario, inicio: date, fim: date) -> Decima
         meses += 1
         total += h.itens.filter(rubrica__papel__in=PAPEIS_VARIAVEIS).aggregate(t=Sum("valor"))["t"] or c.ZERO
     return c.r2(total / meses) if meses else c.ZERO
+
+
+def media_variaveis_nova(funcionario: Funcionario, inicio: date, fim: date, data_ref: date) -> Decimal:
+    """Média por horas (Súmula 347 TST): média das horas do período x valor da hora em ``data_ref``.
+
+    O DSR entra como reflexo, na proporção que teve sobre as horas no período. Rubricas marcadas
+    "entra na média" (comissões, prêmios) entram pela média do valor. Divisor: meses com folha.
+    """
+    hs = [h for h in Holerite.objects.filter(
+        funcionario=funcionario, tipo="folha", competencia__tipo="mensal",
+        competencia__ano__gte=inicio.year, competencia__ano__lte=fim.year,
+    ).select_related("competencia").prefetch_related("itens__rubrica") if inicio <= h.competencia.inicio <= fim]
+    if not hs:
+        return c.ZERO
+    horas = {"he50": c.ZERO, "he100": c.ZERO, "ad_noturno": c.ZERO}
+    valor_horas = dsr = outros = c.ZERO
+    for h in hs:
+        for i in h.itens.all():
+            p = i.rubrica.papel
+            if p in horas:
+                horas[p] += i.referencia or c.ZERO
+                valor_horas += i.valor
+            elif p == "dsr_he":
+                dsr += i.valor
+            elif not p and i.rubrica.entra_na_media and i.rubrica.tipo == 1:
+                outros += i.valor
+    vh, _ = valor_hora(funcionario, data_ref)
+    meses = len(hs)
+    media_horas = (horas["he50"] * Decimal("1.5") + horas["he100"] * 2 + horas["ad_noturno"] * Decimal("0.2")) \
+        * vh / meses
+    reflexo_dsr = media_horas * dsr / valor_horas if valor_horas else c.ZERO
+    return c.r2(media_horas + reflexo_dsr + outros / meses)
 
 
 def remuneracao_fixa(funcionario: Funcionario, tabela) -> Decimal:
@@ -105,7 +146,7 @@ def calcular_ferias(ferias: Ferias) -> Ferias:
     f = ferias.funcionario
     tab = tabelas_do_ano(ferias.inicio.year)
     base = remuneracao_fixa(f, tab)
-    media = media_variaveis(f, ferias.aquisitivo_inicio, ferias.aquisitivo_fim)
+    media = media_variaveis(f, ferias.aquisitivo_inicio, ferias.aquisitivo_fim, ferias.data_pagamento)
     mensal = base + media
     diaria = mensal / 30
     valor_ferias = c.r2(diaria * ferias.dias)
@@ -217,10 +258,9 @@ def _folha_mensal(
               tab.salario_minimo * funcionario.insalubridade / 100 * dias / 30)
 
     # Mês em que o limite muda: vale o do fim do mês (hora extra a favor do funcionário). A confirmar.
-    divisor = c.divisor_horas(funcionario.horas_semanais, competencia.fim)
-    valor_hora = (salario + (salario * Decimal("0.30") if funcionario.periculosidade else 0)) / divisor
+    valor_hora_mes, divisor = valor_hora(funcionario, competencia.fim)
     d.memoria["divisor_horas"] = str(divisor)
-    d.memoria["valor_hora"] = str(c.r2(valor_hora))
+    d.memoria["valor_hora"] = str(c.r2(valor_hora_mes))
 
     total_variaveis_dsr = c.ZERO
     for lanc in lancamentos:
@@ -233,11 +273,11 @@ def _folha_mensal(
             d.avisos.append(f"Lançamento de '{r}' ignorado: essa rubrica é calculada automaticamente.")
             continue
         if r.papel == "he50":
-            total_variaveis_dsr += d.add(r, qtd, valor_hora * Decimal("1.5") * qtd)
+            total_variaveis_dsr += d.add(r, qtd, valor_hora_mes * Decimal("1.5") * qtd)
         elif r.papel == "he100":
-            total_variaveis_dsr += d.add(r, qtd, valor_hora * 2 * qtd)
+            total_variaveis_dsr += d.add(r, qtd, valor_hora_mes * 2 * qtd)
         elif r.papel == "ad_noturno":
-            total_variaveis_dsr += d.add(r, qtd, valor_hora * Decimal("0.2") * qtd)
+            total_variaveis_dsr += d.add(r, qtd, valor_hora_mes * Decimal("0.2") * qtd)
         elif r.papel in ("faltas", "dsr_faltas"):
             d.add(r, qtd, salario / 30 * qtd)
         elif lanc.valor is None:
@@ -360,7 +400,7 @@ def _adiantamento_13(funcionario: Funcionario, competencia: Competencia, rub) ->
     if avos == 0:
         return None
     mensal = remuneracao_fixa(funcionario, tab) + media_variaveis(
-        funcionario, date(competencia.ano, 1, 1), competencia.fim
+        funcionario, date(competencia.ano, 1, 1), competencia.fim, competencia.data_adiantamento_13
     )
     valor = c.r2(mensal * avos / 12 / 2)
     d = Demonstrativo("adiant13", funcionario, competencia.data_adiantamento_13)
@@ -377,7 +417,7 @@ def _decimo_terceiro(funcionario: Funcionario, competencia: Competencia, rub) ->
     avos = c.avos_13(ano, funcionario.data_admissao, funcionario.data_desligamento)
     if avos == 0:
         return None
-    media = media_variaveis(funcionario, date(ano, 1, 1), date(ano, 11, 30))
+    media = media_variaveis(funcionario, date(ano, 1, 1), date(ano, 11, 30), competencia.data_pagamento)
     mensal = remuneracao_fixa(funcionario, tab) + media
     total = c.r2(mensal * avos / 12)
     adiantado = (

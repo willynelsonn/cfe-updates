@@ -16,7 +16,8 @@ DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 class RubricaForm(forms.ModelForm):
     class Meta:
         model = Rubrica
-        fields = ["codigo", "descricao", "tipo", "natureza", "inc_cp", "inc_irrf", "inc_fgts", "papel", "ativa"]
+        fields = ["codigo", "descricao", "tipo", "natureza", "inc_cp", "inc_irrf", "inc_fgts", "papel", "ativa",
+                  "entra_na_media"]
 
 
 class CompetenciaForm(forms.ModelForm):

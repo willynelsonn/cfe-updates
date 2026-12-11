@@ -88,8 +88,13 @@ def calcular_rescisao(resc: Rescisao) -> Rescisao:
     tab = tabelas_do_ano(deslig.year)
     rub = rubricas_por_papel(f.empresa)
     fixa = remuneracao_fixa(f, tab)
-    media = media_variaveis(f, deslig - timedelta(days=365), deslig)
+    media = media_variaveis(f, deslig - timedelta(days=365), deslig, deslig)
     rem = fixa + media
+    from django.conf import settings
+
+    def rem_do_periodo(ini, fim):
+        """Com FOLHA_MEDIA_NOVA, cada verba usa a média do próprio período; senão, a dos últimos 12 meses."""
+        return fixa + media_variaveis(f, ini, fim, deslig) if settings.FOLHA_MEDIA_NOVA else rem
     diaria = rem / 30
     itens: list[tuple[str, object, Decimal]] = []
     memoria: dict = {"remuneracao": str(rem), "media_variaveis": str(media), "regra": regra.descricao}
@@ -129,9 +134,11 @@ def calcular_rescisao(resc: Rescisao) -> Rescisao:
     avos_proj = (0 if ja_pago_13 else _avos_13(f.data_admissao, projetada, deslig.year)) - avos_real
     if projetada.year > deslig.year:
         avos_proj += _avos_13(f.data_admissao, projetada, projetada.year)
+    rem_13 = rem_do_periodo(date(deslig.year, 1, 1), deslig)
+    memoria["remuneracao_13"] = str(c.r2(rem_13))
     if regra.decimo:
-        add("resc_13", avos_real, rem * avos_real / 12 * regra.decimo)
-        add("resc_13_aviso", avos_proj, rem * avos_proj / 12 * regra.decimo)
+        add("resc_13", avos_real, rem_13 * avos_real / 12 * regra.decimo)
+        add("resc_13_aviso", avos_proj, rem_13 * avos_proj / 12 * regra.decimo)
     adiantado = ItemHolerite.objects.filter(
         holerite__funcionario=f, holerite__tipo="adiant13", holerite__competencia__ano=deslig.year
     ).values_list("valor", flat=True)
@@ -146,8 +153,10 @@ def calcular_rescisao(resc: Rescisao) -> Rescisao:
         if ini in tiradas:
             continue
         dobro = _somar_meses(fim, 12) < deslig  # concessivo vencido: em dobro (CLT art. 137)
-        valor = rem * (2 if dobro else 1) * Decimal(4) / 3
-        vencidas.append({"inicio": str(ini), "fim": str(fim), "dobro": dobro, "valor": str(c.r2(valor))})
+        rem_venc = rem_do_periodo(ini, fim)
+        valor = rem_venc * (2 if dobro else 1) * Decimal(4) / 3
+        vencidas.append({"inicio": str(ini), "fim": str(fim), "dobro": dobro, "valor": str(c.r2(valor)),
+                         "remuneracao": str(c.r2(rem_venc))})
         add("resc_ferias_venc", 30, valor)
     memoria["ferias_vencidas"] = vencidas
 
@@ -158,7 +167,8 @@ def calcular_rescisao(resc: Rescisao) -> Rescisao:
         meses = 0  # período completo já entrou como vencido
     direito = c.dias_direito_ferias(resc.faltas_periodo_ferias)
     if regra.ferias_prop and meses:
-        valor = rem * Decimal(direito) / 30 * meses / 12 * Decimal(4) / 3 * regra.ferias_prop
+        valor = rem_do_periodo(inicio_atual, deslig) * Decimal(direito) / 30 * meses / 12 * Decimal(4) / 3 \
+            * regra.ferias_prop
         add("resc_ferias_prop", meses, valor)
     memoria["ferias_proporcionais"] = {"inicio_periodo": str(inicio_atual), "meses": meses, "dias_direito": direito}
 
