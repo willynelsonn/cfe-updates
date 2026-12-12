@@ -464,14 +464,18 @@ def _pro_labore(f: Funcionario, competencia: Competencia, rub, lancamentos) -> D
     if "pro_labore" not in rub:
         d.avisos.append("Rubrica de pró-labore (1090) inativa ou ausente: pró-labore não calculado.")
         return d
-    if lancamentos:
-        d.avisos.append("Lançamentos do mês para sócio foram ignorados: o recibo de pró-labore só tem o valor fixo.")
     valor = d.add(rub["pro_labore"], dias, f.salario * dias / 30)
     base_inss = min(valor, tab.teto_inss)
     inss = d.add(rub["inss"], ALIQUOTA_INSS_SOCIO, base_inss * ALIQUOTA_INSS_SOCIO / 100)
     deps = f.dependentes.filter(dependente_irrf=True).count()
     irrf = c.calcular_irrf(valor, inss, deps, tab)
     d.add(rub["irrf"], irrf.aliquota, irrf.valor)
+    # Descontos livres (adiantamento, descontos fixos) entram; não mudam INSS nem IRRF, calculados só sobre o valor.
+    for lanc in lancamentos:
+        if lanc.rubrica.tipo == 2 and not lanc.rubrica.papel and lanc.valor:
+            d.add(lanc.rubrica, lanc.quantidade, lanc.valor)
+        else:
+            d.avisos.append(f"Lançamento de '{lanc.rubrica}' ignorado: o recibo de pró-labore só aceita descontos.")
     d.memoria = {"pro_labore": str(valor), "inss": {"base": str(base_inss), "aliquota": "11", "valor": str(inss)},
                  "irrf": {"base": str(irrf.base), "valor": str(irrf.valor), "dependentes": deps}}
     d.resumo = {
@@ -539,7 +543,7 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         if not settings.FOLHA_PRO_LABORE:
             avisos.append(f"{s.nome}: sócio fora da folha (cálculo do pró-labore desligado).")
         elif not competencia.decimo_terceiro:
-            meus = [l for l in competencia.lancamentos.all() if l.funcionario_id == s.pk]
+            meus = list(competencia.lancamentos.filter(funcionario=s).select_related("rubrica"))
             if d := _pro_labore(s, competencia, rub, meus):
                 _gravar(competencia, d)
                 avisos += [f"{s.nome}: {a}" for a in d.avisos]

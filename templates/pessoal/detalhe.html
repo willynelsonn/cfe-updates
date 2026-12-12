@@ -11,7 +11,7 @@
   </div>
   <div class="acoes">
     <a class="btn" href="{% url 'pessoal:editar' f.pk %}" title="Altera dados pessoais e do contrato">Editar cadastro</a>
-    {% if f.ativo %}
+    {% if f.ativo and not f.socio %}
       <a class="btn" href="{% url 'folha:ferias_nova' %}?funcionario={{ f.pk }}" title="Programa, calcula e envia as férias">{% icone "ferias" %} Programar férias</a>
       <a class="btn perigo" href="{% url 'folha:rescisao_nova' %}?funcionario={{ f.pk }}" title="Calcula as verbas rescisórias e envia o desligamento">{% icone "saida" %} Calcular rescisão</a>
     {% endif %}
@@ -72,9 +72,9 @@
       <p class="dica">Modelos já preenchidos com os dados da pessoa. Revise o texto antes de usar.</p>
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'declaracao-dependentes' %}">Declaração de dependentes</a>
-        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
+        {% if not f.socio %}<a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'aviso-previo' %}">Aviso prévio</a>
-        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'carta-dispensa' %}">Comunicação de desligamento</a>
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'carta-dispensa' %}">Comunicação de desligamento</a>{% endif %}
       </p>
     </section>{% endif %}
     <section class="card">

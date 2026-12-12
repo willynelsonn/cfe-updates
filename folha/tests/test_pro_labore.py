@@ -16,6 +16,7 @@ from pessoal.forms import FuncionarioForm
 from . import fabrica
 
 
+@override_settings(FOLHA_PRO_LABORE=False)
 class ProLaboreDesligadoTests(TestCase):
     def test_desligado_socio_fica_fora_e_sem_rubrica(self):
         e = fabrica.empresa()
@@ -72,6 +73,16 @@ class ProLaboreTests(TestCase):
                                        data_pagamento=date(2026, 11, 5)))
         with self.assertRaises(ErroCalculo):
             calcular_ferias(Ferias(funcionario=self.s, inicio=date(2026, 11, 1), dias=30))
+
+    def test_adiantamento_desconta_so_o_liquido_do_socio(self):
+        from folha.models import Lancamento
+
+        antes = (self.h.liquido, self.h.valor_inss, self.h.valor_irrf)
+        Lancamento.objects.create(competencia=self.comp, funcionario=self.s,
+                                  rubrica=Rubrica.objects.get(empresa=self.e, codigo="9200"), valor=D("1000"))
+        calcular_competencia(self.comp)
+        h = Holerite.objects.get(competencia=self.comp, funcionario=self.s)
+        self.assertEqual((h.liquido, h.valor_inss, h.valor_irrf), (antes[0] - D("1000"), antes[1], antes[2]))
 
     def test_socio_nao_entra_no_13(self):
         dec = fabrica.competencia(self.e, ano=2026, mes=12, tipo="13")
