@@ -235,8 +235,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
 
     if settings.FOLHA_AFASTAMENTOS and any((h.memoria or {}).get("afastamento") for h in holerites):
         # shortcut: o S-2230 de doença, acidente e maternidade ainda não é gerado; conferir o leiaute antes.
-        raise ErroESocial("Folha com afastamento: o sistema ainda não envia o afastamento (S-2230) ao eSocial. "
-                          "Envie pelo Domínio antes de fechar.")
+        raise ErroESocial("Folha com afastamento: o sistema ainda não envia o afastamento (S-2230) ao eSocial, "
+                          "por isso o fechamento desta folha fica travado aqui.")
     if competencia.holerites.filter(funcionario__categoria="723").exists():
         raise ErroESocial("Folha com pró-labore de sócio: " + SOCIO_SEM_ESOCIAL)
     if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():

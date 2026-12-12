@@ -236,8 +236,15 @@ def afastamento_novo(request, pk):
     func = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
     form = AfastamentoForm(request.POST)
     if form.is_valid():
+        from datetime import timedelta
+
         form.instance.funcionario = func
-        form.save()
+        novo = form.save()
+        if novo.motivo in ("01", "03") and any(
+                a.motivo in ("01", "03") and a.ultimo_dia and novo.inicio - timedelta(days=60) <= a.ultimo_dia
+                < novo.inicio for a in func.afastamentos.exclude(pk=novo.pk)):
+            messages.warning(request, "Houve outro afastamento que terminou há menos de 60 dias. Se for a mesma "
+                                      "doença, a empresa não paga de novo os 15 primeiros dias: confira e ajuste.")
         messages.success(request, "Afastamento registrado. Calcule de novo a folha dos meses que ele toca.")
     else:
         for campo, erros in form.errors.items():

@@ -76,6 +76,18 @@ def valor_hora(funcionario: Funcionario, dia: date) -> tuple[Decimal, Decimal]:
     return (salario + (salario * Decimal("0.30") if funcionario.periculosidade else 0)) / divisor, divisor
 
 
+def _mes_todo_no_inss(h: Holerite) -> bool:
+    """Mês inteiro pago pelo INSS (afastamento) não entra no divisor da média. Só existe com FOLHA_AFASTAMENTOS."""
+    return bool((h.memoria or {}).get("afastamento")) and h.dias_trabalhados == 0
+
+
+def afastado_entre(funcionario: Funcionario, inicio: date, fim: date) -> bool:
+    if not settings.FOLHA_AFASTAMENTOS:
+        return False
+    return any(a.inicio <= fim and (a.ultimo_dia is None or a.ultimo_dia >= inicio)
+               for a in funcionario.afastamentos.all())
+
+
 def media_variaveis(funcionario: Funcionario, inicio: date, fim: date, data_ref: date | None = None) -> Decimal:
     """Média mensal de horas extras e adicional noturno no período (integram férias e 13º)."""
     if settings.FOLHA_MEDIA_NOVA and data_ref:
@@ -86,7 +98,7 @@ def media_variaveis(funcionario: Funcionario, inicio: date, fim: date, data_ref:
     ).select_related("competencia")
     meses, total = 0, c.ZERO
     for h in hs:
-        if not (inicio <= h.competencia.inicio <= fim):
+        if not (inicio <= h.competencia.inicio <= fim) or _mes_todo_no_inss(h):
             continue
         meses += 1
         total += h.itens.filter(rubrica__papel__in=PAPEIS_VARIAVEIS).aggregate(t=Sum("valor"))["t"] or c.ZERO
@@ -102,7 +114,8 @@ def media_variaveis_nova(funcionario: Funcionario, inicio: date, fim: date, data
     hs = [h for h in Holerite.objects.filter(
         funcionario=funcionario, tipo="folha", competencia__tipo="mensal",
         competencia__ano__gte=inicio.year, competencia__ano__lte=fim.year,
-    ).select_related("competencia").prefetch_related("itens__rubrica") if inicio <= h.competencia.inicio <= fim]
+    ).select_related("competencia").prefetch_related("itens__rubrica")
+        if inicio <= h.competencia.inicio <= fim and not _mes_todo_no_inss(h)]
     if not hs:
         return c.ZERO
     horas = {"he50": c.ZERO, "he100": c.ZERO, "ad_noturno": c.ZERO}
@@ -596,6 +609,8 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
     if competencia.decimo_terceiro:
         for func in funcionarios:
             _sem_pensao(func, "o 13º")
+            if afastado_entre(func, date(competencia.ano, 1, 1), competencia.fim):
+                avisos.append(f"{func.nome}: teve afastamento no ano; confira os avos do 13º.")
             if d := _decimo_terceiro(func, competencia, rub):
                 _gravar(competencia, d)
                 avisos += [f"{func.nome}: {a}" for a in d.avisos]
@@ -611,6 +626,9 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
                 if (fe.data_pagamento.year, fe.data_pagamento.month) == (competencia.ano, competencia.mes):
                     recibo = _recibo_ferias(fe, competencia, rub)
                     _sem_pensao(func, "o recibo de férias")
+                    if afastado_entre(func, fe.aquisitivo_inicio, fe.aquisitivo_fim):
+                        avisos.append(f"{func.nome}: teve afastamento no período aquisitivo; confira o direito e os "
+                                      "dias de férias.")
                     base_inss_ferias += recibo.soma(lambda r: r.inc_cp == "11")
                     inss_retido += -recibo.soma(lambda r: r.papel == "inss_ferias")
                     _gravar(competencia, recibo)
@@ -622,6 +640,8 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
                 if hol.liquido < 0:
                     avisos.append(f"{func.nome}: líquido negativo.")
                 avisos += [f"{func.nome}: {a}" for a in d.avisos]
+            if competencia.data_adiantamento_13 and afastado_entre(func, date(competencia.ano, 1, 1), competencia.fim):
+                avisos.append(f"{func.nome}: teve afastamento no ano; confira o adiantamento do 13º.")
             if competencia.data_adiantamento_13 and (ad := _adiantamento_13(func, competencia, rub)):
                 _gravar(competencia, ad)
 

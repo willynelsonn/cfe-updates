@@ -262,6 +262,12 @@ def problemas_rescisao(resc: Rescisao) -> list[tuple[str, str, str]]:
         saida.append(("Descontos fixos não lançados",
                       "Consignado, plano de saúde e outros descontos fixos não entram na rescisão sozinhos. "
                       "Confira o saldo e lance à mão.", "Contrato de cada desconto"))
+    from .servico import afastado_entre
+
+    if afastado_entre(resc.funcionario, resc.funcionario.data_admissao, resc.data_desligamento):
+        saida.append(("Afastamento no contrato",
+                      "Houve afastamento (doença, acidente ou maternidade). Confira 13º, férias e eventual "
+                      "estabilidade antes de desligar.", "Confira"))
     if resc.funcionario.dependentes.filter(pensao_percentual__gt=0).exists():
         saida.append(("Pensão alimentícia não calculada",
                       "A rescisão não desconta a pensão sozinha. Lance à mão conforme a sentença.",

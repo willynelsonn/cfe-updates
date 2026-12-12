@@ -21,7 +21,7 @@ def _tabelas(empresa):
     from folha.models import (
         Competencia, Convencao, DescontoFixo, Ferias, Guia, Holerite, ItemHolerite, Lancamento, Rescisao, Rubrica,
     )
-    from pessoal.models import Cargo, Dependente, Funcionario
+    from pessoal.models import Afastamento, Cargo, Dependente, Funcionario
 
     from .models import Empresa
 
@@ -30,6 +30,7 @@ def _tabelas(empresa):
         ("cargos", Cargo.objects.filter(empresa=empresa)),
         ("funcionarios", Funcionario.objects.filter(empresa=empresa)),
         ("dependentes", Dependente.objects.filter(funcionario__empresa=empresa)),
+        ("afastamentos", Afastamento.objects.filter(funcionario__empresa=empresa)),
         ("rubricas", Rubrica.objects.filter(empresa=empresa)),
         ("competencias", Competencia.objects.filter(empresa=empresa)),
         ("descontos_fixos", DescontoFixo.objects.filter(funcionario__empresa=empresa)),
