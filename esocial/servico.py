@@ -122,7 +122,12 @@ def sincronizar_tabelas(empresa) -> list[Evento]:
 gerar_eventos_iniciais = sincronizar_tabelas
 
 
+SOCIO_SEM_ESOCIAL = "Sócio (pró-labore) vai ao eSocial pelo S-2300, que o sistema ainda não gera. Envie pelo Domínio."
+
+
 def gerar_admissao(funcionario) -> Evento:
+    if funcionario.socio:
+        raise ErroESocial(SOCIO_SEM_ESOCIAL)
     if not funcionario.empresa.cnpj_sindicato:
         raise ErroESocial("Informe o CNPJ do sindicato no cadastro da empresa (obrigatório no S-2200).")
     if funcionario.esocial_ja_cadastrado:
@@ -138,6 +143,8 @@ def gerar_admissao(funcionario) -> Evento:
 def gerar_desligamento(funcionario) -> Evento:
     from folha.models import Rescisao
 
+    if funcionario.socio:
+        raise ErroESocial(SOCIO_SEM_ESOCIAL)
     if not funcionario.data_desligamento or not funcionario.motivo_desligamento:
         raise ErroESocial("Informe a data e o motivo do desligamento no cadastro do funcionário.")
     resc = Rescisao.objects.filter(funcionario=funcionario).exclude(status="cancelada").first()
@@ -164,6 +171,8 @@ def gerar_alteracoes(funcionario, campos: set[str], data: date) -> list[Evento]:
     Admissão ainda não transmitida é gerada de novo com os dados novos; sem admissão no eSocial, nada sai.
     Banco, Pix, VT e benefícios não vão ao eSocial."""
     f = funcionario
+    if f.socio:
+        return []
     pessoais, contrato = bool(campos & CAMPOS_S2205), bool(campos & CAMPOS_S2206)
     if not (pessoais or contrato):
         return []
@@ -224,6 +233,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
         raise ErroESocial("Nenhum holerite calculado nesta competência.")
     from django.conf import settings
 
+    if competencia.holerites.filter(funcionario__categoria="723").exists():
+        raise ErroESocial("Folha com pró-labore de sócio: " + SOCIO_SEM_ESOCIAL)
     if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():
         # shortcut: o S-1210 ainda não leva o detalhe da pensão (CPF do alimentando); conferir o leiaute S-1.3.
         raise ErroESocial("Folha com pensão alimentícia calculada: o envio ao eSocial ainda não leva os dados da "

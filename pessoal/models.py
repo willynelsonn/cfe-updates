@@ -51,6 +51,7 @@ class Funcionario(models.Model):
         ("105", "105 - Contrato por prazo determinado (Lei 9.601/1998)"),
         ("106", "106 - Trabalhador temporário (Lei 6.019/1974)"),
         ("111", "111 - Contrato de trabalho intermitente"),
+        ("723", "723 - Contribuinte individual: empresário ou sócio (pró-labore)"),
     ]
     TIPO_CONTRATO = [(1, "Prazo indeterminado"), (2, "Prazo determinado (em dias)"), (3, "Prazo determinado (por ocorrência)")]
     TIPO_JORNADA = [
@@ -178,6 +179,10 @@ class Funcionario(models.Model):
     @property
     def aprendiz(self):
         return self.categoria == "103"
+
+    @property
+    def socio(self):
+        return self.categoria == "723"
 
 
 class Dependente(models.Model):

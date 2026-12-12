@@ -79,6 +79,8 @@ def _avos_13(admissao: date, desligamento: date, ano: int) -> int:
 
 def calcular_rescisao(resc: Rescisao) -> Rescisao:
     f = resc.funcionario
+    if f.socio:
+        raise ErroRescisao("Sócio (pró-labore) não tem rescisão pela CLT: registre só o desligamento no cadastro.")
     regra = REGRAS.get(resc.motivo)
     if regra is None:
         raise ErroRescisao("Motivo de desligamento não suportado no cálculo automático.")

@@ -20,8 +20,9 @@ from .tabelas import tabela_atualizada, tabelas_do_ano
 PAPEIS_AUTOMATICOS = {
     "salario", "dsr_he", "insalubridade", "periculosidade", "salario_familia", "inss", "irrf", "vale_transporte",
     "ferias", "ferias_terco", "ferias_ant", "ferias_terco_ant", "ferias_adiant", "ferias_abono", "ferias_comp",
-    "irrf_ferias", "adiant13", "dec13", "desc_adiant13", "inss13", "irrf13",
+    "irrf_ferias", "adiant13", "dec13", "desc_adiant13", "inss13", "irrf13", "pro_labore",
 }
+ALIQUOTA_INSS_SOCIO = Decimal("11")  # contribuinte individual com retenção pela empresa, até o teto
 PAPEIS_VARIAVEIS = {"he50", "he100", "dsr_he", "ad_noturno"}
 
 
@@ -144,6 +145,8 @@ def calcular_ferias(ferias: Ferias) -> Ferias:
     IRRF: tributado em separado no pagamento (regime de caixa), com dedução do INSS retido.
     """
     f = ferias.funcionario
+    if f.socio:
+        raise ErroCalculo("Sócio (pró-labore) não tem férias pela CLT.")
     tab = tabelas_do_ano(ferias.inicio.year)
     base = remuneracao_fixa(f, tab)
     media = media_variaveis(f, ferias.aquisitivo_inicio, ferias.aquisitivo_fim, ferias.data_pagamento)
@@ -450,6 +453,35 @@ def _decimo_terceiro(funcionario: Funcionario, competencia: Competencia, rub) ->
     return d
 
 
+def _pro_labore(f: Funcionario, competencia: Competencia, rub, lancamentos) -> Demonstrativo | None:
+    """Recibo de pró-labore: INSS de 11% até o teto e IRRF da tabela progressiva. Sem FGTS, VT nem 13º."""
+    ano, mes = competencia.ano, competencia.mes
+    tab = tabelas_do_ano(ano)
+    dias = c.dias_trabalhados(ano, mes, f.data_admissao, f.data_desligamento)
+    if dias == 0:
+        return None
+    d = Demonstrativo("folha", f, competencia.data_pagamento, dias=dias)
+    if "pro_labore" not in rub:
+        d.avisos.append("Rubrica de pró-labore (1090) inativa ou ausente: pró-labore não calculado.")
+        return d
+    if lancamentos:
+        d.avisos.append("Lançamentos do mês para sócio foram ignorados: o recibo de pró-labore só tem o valor fixo.")
+    valor = d.add(rub["pro_labore"], dias, f.salario * dias / 30)
+    base_inss = min(valor, tab.teto_inss)
+    inss = d.add(rub["inss"], ALIQUOTA_INSS_SOCIO, base_inss * ALIQUOTA_INSS_SOCIO / 100)
+    deps = f.dependentes.filter(dependente_irrf=True).count()
+    irrf = c.calcular_irrf(valor, inss, deps, tab)
+    d.add(rub["irrf"], irrf.aliquota, irrf.valor)
+    d.memoria = {"pro_labore": str(valor), "inss": {"base": str(base_inss), "aliquota": "11", "valor": str(inss)},
+                 "irrf": {"base": str(irrf.base), "valor": str(irrf.valor), "dependentes": deps}}
+    d.resumo = {
+        "base_inss": base_inss, "valor_inss": inss, "base_irrf": irrf.base, "valor_irrf": irrf.valor,
+        "reducao_irrf": irrf.reducao_lei_15270, "dependentes_irrf": deps, "base_fgts": c.ZERO,
+        "valor_fgts": c.ZERO, "salario_familia": c.ZERO,
+    }
+    return d
+
+
 def _gravar(competencia: Competencia, d: Demonstrativo) -> Holerite:
     proventos = sum((i.valor for i in d.itens if i.rubrica.tipo == 1), c.ZERO)
     descontos = sum((i.valor for i in d.itens if i.rubrica.tipo == 2), c.ZERO)
@@ -482,7 +514,7 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         raise ErroCalculo("Competência fechada não pode ser recalculada.")
     empresa = competencia.empresa
     rub = rubricas_por_papel(empresa)
-    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao"}
+    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao", "pro_labore"}
     faltando = {p for p, _ in Rubrica.PAPEL if p} - set(rub) - opcionais
     if faltando:
         raise ErroCalculo(f"Rubricas obrigatórias inativas ou ausentes: {', '.join(sorted(faltando))}.")
@@ -500,6 +532,17 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         f for f in Funcionario.objects.filter(empresa=empresa).prefetch_related("dependentes")
         if f.ativo_na_competencia(competencia.ano, competencia.mes) and f.pk not in rescindidos
     ]
+
+    socios = [f for f in funcionarios if f.socio]
+    funcionarios = [f for f in funcionarios if not f.socio]
+    for s in socios:
+        if not settings.FOLHA_PRO_LABORE:
+            avisos.append(f"{s.nome}: sócio fora da folha (cálculo do pró-labore desligado).")
+        elif not competencia.decimo_terceiro:
+            meus = [l for l in competencia.lancamentos.all() if l.funcionario_id == s.pk]
+            if d := _pro_labore(s, competencia, rub, meus):
+                _gravar(competencia, d)
+                avisos += [f"{s.nome}: {a}" for a in d.avisos]
 
     def _sem_pensao(func, onde):
         if any(dep.pensao_percentual > 0 for dep in func.dependentes.all()):
@@ -579,14 +622,16 @@ class ResumoEncargos:
 
 def resumo_encargos(competencia: Competencia) -> ResumoEncargos:
     empresa = competencia.empresa
-    hs = list(competencia.holerites.all())
+    hs = list(competencia.holerites.select_related("funcionario"))
     soma = lambda attr: sum((getattr(h, attr) for h in hs), c.ZERO)  # noqa: E731
     base_inss = soma("base_inss")
+    # Pró-labore: cota patronal de 20%, sem RAT e sem terceiros (só empregados).
+    base_empregados = base_inss - sum((h.base_inss for h in hs if h.funcionario.socio), c.ZERO)
     tab = tabelas_do_ano(competencia.ano)
     aliq_cpp = tab.cpp_patronal if empresa.recolhe_cpp_patronal else tab.cpp_mei if empresa.class_trib == "04" else c.ZERO
     cpp = c.r2(base_inss * aliq_cpp / 100)
-    rat = c.r2(base_inss * empresa.aliq_rat_ajustada / 100) if empresa.recolhe_cpp_patronal else c.ZERO
-    terceiros = c.ZERO if empresa.optante_simples else c.r2(base_inss * empresa.aliq_terceiros / 100)
+    rat = c.r2(base_empregados * empresa.aliq_rat_ajustada / 100) if empresa.recolhe_cpp_patronal else c.ZERO
+    terceiros = c.ZERO if empresa.optante_simples else c.r2(base_empregados * empresa.aliq_terceiros / 100)
     return ResumoEncargos(
         funcionarios=len({h.funcionario_id for h in hs}),
         total_proventos=soma("total_proventos"),

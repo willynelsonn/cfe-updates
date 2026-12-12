@@ -48,6 +48,7 @@ class Rubrica(models.Model):
         ("resc_479", "Indenização do art. 479 da CLT"),
         ("resc_desc_aviso", "Desconto de aviso prévio / art. 480"),
         ("pensao", "Pensão alimentícia"),
+        ("pro_labore", "Pró-labore"),
         # 13º salário
         ("adiant13", "Adiantamento do 13º (1ª parcela)"),
         ("dec13", "13º salário"),
@@ -172,13 +173,16 @@ RUBRICAS_PADRAO = [
 # Só é criada com FOLHA_PENSAO ligada: criar antes mandaria o S-1010 dela ao eSocial sem uso.
 # Natureza 9213 e codIncIRRF 51 (pensão alimentícia) a confirmar na Tabela 03 / Tabela 21.
 RUBRICA_PENSAO = ("9213", "Pensão alimentícia", 2, "9213", "00", "51", "00", "pensao")
+# Só com FOLHA_PRO_LABORE ligada. Natureza 1000 a confirmar pelo escritório antes do eSocial do sócio.
+RUBRICA_PRO_LABORE = ("1090", "Pró-labore", 1, "1000", "11", "11", "00", "pro_labore")
 
 
 def criar_rubricas_padrao(empresa: Empresa):
     from django.conf import settings
 
     existentes = set(Rubrica.objects.filter(empresa=empresa).values_list("codigo", flat=True))
-    padrao = RUBRICAS_PADRAO + ([RUBRICA_PENSAO] if settings.FOLHA_PENSAO else [])
+    padrao = RUBRICAS_PADRAO + ([RUBRICA_PENSAO] if settings.FOLHA_PENSAO else []) \
+        + ([RUBRICA_PRO_LABORE] if settings.FOLHA_PRO_LABORE else [])
     novas = [
         Rubrica(empresa=empresa, codigo=codigo, descricao=desc, tipo=tipo, natureza=nat,
                 inc_cp=cp, inc_irrf=ir, inc_fgts=fg, papel=papel)

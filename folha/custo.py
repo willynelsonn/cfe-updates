@@ -153,6 +153,7 @@ def custo_funcionario(funcionario, ano: int | None = None) -> Custo:
 def custos_da_empresa(empresa) -> list[tuple]:
     """[(funcionario, Custo)] dos ativos, do maior para o menor custo."""
     hoje = timezone.localdate()
-    ativos = empresa.funcionarios.filter(data_desligamento__isnull=True).select_related("cargo")
+    ativos = empresa.funcionarios.filter(data_desligamento__isnull=True).exclude(categoria="723").select_related(
+        "cargo")  # sócio não tem custo de CLT
     lista = [(f, custo_funcionario(f, hoje.year)) for f in ativos]
     return sorted(lista, key=lambda x: x[1].total, reverse=True)

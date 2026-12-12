@@ -134,7 +134,7 @@ class FeriasForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["funcionario"].queryset = Funcionario.objects.filter(
             empresa=empresa, data_desligamento__isnull=True
-        ).order_by("nome")
+        ).exclude(categoria="723").order_by("nome")
         for campo in ("data_pagamento", "data_aviso"):
             self.fields[campo].required = False
             self.fields[campo].help_text += " Deixe em branco para o sistema sugerir."
@@ -172,7 +172,7 @@ class RescisaoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["funcionario"].queryset = Funcionario.objects.filter(
             empresa=empresa, data_desligamento__isnull=True
-        ).order_by("nome")
+        ).exclude(categoria="723").order_by("nome")
         self.fields["data_pagamento"].required = False
         self.fields["data_pagamento"].help_text += " Deixe em branco para usar o último dia do prazo."
 

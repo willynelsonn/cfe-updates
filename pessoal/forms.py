@@ -22,6 +22,10 @@ class FuncionarioForm(forms.ModelForm):
             del self.fields["esocial_ja_cadastrado"]
         if empresa is not None:
             self.fields["cargo"].queryset = Cargo.objects.filter(empresa=empresa)
+        from django.conf import settings
+
+        if not settings.FOLHA_PRO_LABORE and self.instance.categoria != "723":
+            self.fields["categoria"].choices = [c for c in self.fields["categoria"].choices if c[0] != "723"]
         if self.instance.pk:  # edição: a data vai no S-2205/S-2206
             self.fields["alteracao_em"] = forms.DateField(
                 label="A mudança vale a partir de", required=False, widget=DATA, initial=timezone.localdate,

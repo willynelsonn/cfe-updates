@@ -93,7 +93,7 @@
   <div>
     <section class="card">
       <div class="card-cab"><div><h2>Quanto custa por mês</h2><span class="dica">Estimativa com a tributação da empresa</span></div></div>
-      {% include "folha/_custo_detalhe.html" %}
+      {% if f.socio %}<p class="muted">Sócio com pró-labore: sem custo de CLT (FGTS, férias, 13º).</p>{% else %}{% include "folha/_custo_detalhe.html" %}{% endif %}
     </section>
     <section class="card">
       <h2>eSocial</h2>
