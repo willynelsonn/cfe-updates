@@ -51,6 +51,22 @@
         {% empty %}<tr><td colspan="7" class="muted">Sem dependentes.</td></tr>{% endfor %}</tbody>
       </table>
     </section>
+    {% if form_afastamento %}<section class="card">
+      <h2>Afastamentos</h2>
+      <p class="dica">Doença, acidente ou licença-maternidade. A folha do mês considera os dias pagos pelo INSS.</p>
+      <table>
+        <thead><tr><th>Motivo</th><th>Primeiro dia</th><th>Volta</th><th>Obs.</th><th></th></tr></thead>
+        <tbody>{% for a in afastamentos %}<tr><td>{{ a.get_motivo_display }}</td><td>{{ a.inicio|date:"d/m/Y" }}</td><td>{{ a.retorno|date:"d/m/Y"|default:"em aberto" }}</td><td>{{ a.observacao }}</td>
+          <td class="direita"><form class="inline" method="post" action="{% url 'pessoal:afastamento_excluir' a.pk %}" data-confirmar="Excluir este afastamento?">{% csrf_token %}<button class="btn pequeno fantasma perigo">Excluir</button></form></td></tr>
+        {% empty %}<tr><td colspan="5" class="muted">Nenhum afastamento.</td></tr>{% endfor %}</tbody>
+      </table>
+      <details style="margin-top:10px"><summary>Registrar afastamento</summary>
+        <form method="post" action="{% url 'pessoal:afastamento_novo' f.pk %}">{% csrf_token %}
+          <div class="form-grid">{% for campo in form_afastamento %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>{{ campo }}{% if campo.help_text %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}</div>{% endfor %}</div>
+          <p><button class="btn">Salvar afastamento</button></p>
+        </form>
+      </details>
+    </section>{% endif %}
     <section class="card">
       <h2>Descontos fixos</h2>
       <p class="dica">Consignado, plano de saúde, mensalidade sindical... Entram na folha pelo botão "Lançar descontos fixos" da folha do mês.</p>

@@ -39,6 +39,8 @@ FOLHA_PENSAO = env_bool("FOLHA_PENSAO", False)
 # Média de variáveis por horas (Súmula 347 TST), rubricas marcadas e período de cada verba na rescisão.
 # Pró-labore de sócio (categoria 723). Desligado até validar; eSocial do sócio (S-2300) ainda não existe.
 FOLHA_PRO_LABORE = env_bool("FOLHA_PRO_LABORE", False)
+# Afastamentos (doença, acidente, maternidade) na folha. Desligado até validar; S-2230 ainda não é gerado.
+FOLHA_AFASTAMENTOS = env_bool("FOLHA_AFASTAMENTOS", False)
 FOLHA_MEDIA_NOVA = env_bool("FOLHA_MEDIA_NOVA", True)  # ligada pelo dono em 11/12/2026
 if not DEBUG and SECRET_KEY.startswith("dev-insegura"):
     raise RuntimeError("Defina FOLHA_SECRET_KEY no arquivo .env antes de rodar em produção.")

@@ -22,8 +22,8 @@ from folha.calculo import INICIO_42H, jornada_maxima
 from portal.aprovacao import PedidoMixin
 
 from . import planilha
-from .forms import CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm, JornadaForm
-from .models import Cargo, Dependente, Funcionario
+from .forms import AfastamentoForm, CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm, JornadaForm
+from .models import Afastamento, Cargo, Dependente, Funcionario
 
 
 class CargoListView(EmpresaRequiredMixin, CreateView):
@@ -158,6 +158,11 @@ class FuncionarioDetailView(EmpresaRequiredMixin, DetailView):
         from folha.forms import DescontoFixoForm
 
         ctx["descontos_fixos"] = self.object.descontos_fixos.select_related("rubrica")
+        from django.conf import settings
+
+        if settings.FOLHA_AFASTAMENTOS:
+            ctx["afastamentos"] = self.object.afastamentos.all()
+            ctx["form_afastamento"] = AfastamentoForm()
         ctx["form_desconto"] = DescontoFixoForm(empresa=self.object.empresa)
         hoje = timezone.localdate()
         fim = self.object.data_desligamento or hoje
@@ -218,6 +223,36 @@ def excluir_dependente(request, pk):
     func_pk = dep.funcionario_id
     dep.delete()
     messages.success(request, "Dependente excluído.")
+    return redirect("pessoal:detalhe", pk=func_pk)
+
+
+@login_required
+@require_POST
+def afastamento_novo(request, pk):
+    from django.conf import settings
+
+    if not settings.FOLHA_AFASTAMENTOS or request.empresa is None:
+        raise Http404
+    func = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
+    form = AfastamentoForm(request.POST)
+    if form.is_valid():
+        form.instance.funcionario = func
+        form.save()
+        messages.success(request, "Afastamento registrado. Calcule de novo a folha dos meses que ele toca.")
+    else:
+        for campo, erros in form.errors.items():
+            rotulo = f"{form.fields[campo].label}: " if campo in form.fields else ""
+            messages.error(request, rotulo + " ".join(erros))
+    return redirect("pessoal:detalhe", pk=func.pk)
+
+
+@login_required
+@require_POST
+def afastamento_excluir(request, pk):
+    afast = get_object_or_404(Afastamento, pk=pk, funcionario__empresa=request.empresa)
+    func_pk = afast.funcionario_id
+    afast.delete()
+    messages.success(request, "Afastamento excluído. Calcule de novo a folha dos meses que ele tocava.")
     return redirect("pessoal:detalhe", pk=func_pk)
 
 

@@ -49,6 +49,7 @@ class Rubrica(models.Model):
         ("resc_desc_aviso", "Desconto de aviso prévio / art. 480"),
         ("pensao", "Pensão alimentícia"),
         ("pro_labore", "Pró-labore"),
+        ("sal_maternidade", "Salário-maternidade"),
         # 13º salário
         ("adiant13", "Adiantamento do 13º (1ª parcela)"),
         ("dec13", "13º salário"),
@@ -60,6 +61,7 @@ class Rubrica(models.Model):
         ("00", "00 - Não é base de cálculo"),
         ("11", "11 - Base mensal"),
         ("12", "12 - Base 13º salário"),
+        ("21", "21 - Salário-maternidade mensal pago pelo empregador"),
         ("31", "31 - Contribuição descontada do segurado (mensal)"),
         ("32", "32 - Contribuição descontada do segurado (13º)"),
         ("51", "51 - Salário-família"),
@@ -175,6 +177,8 @@ RUBRICAS_PADRAO = [
 RUBRICA_PENSAO = ("9213", "Pensão alimentícia", 2, "9213", "00", "51", "00", "pensao")
 # Só com FOLHA_PRO_LABORE ligada. Natureza 1000 a confirmar pelo escritório antes do eSocial do sócio.
 RUBRICA_PRO_LABORE = ("1090", "Pró-labore", 1, "1000", "11", "11", "00", "pro_labore")
+# Só com FOLHA_AFASTAMENTOS ligada. Natureza 4050 e codIncCP 21 a confirmar.
+RUBRICA_MATERNIDADE = ("4050", "Salário-maternidade", 1, "4050", "21", "11", "11", "sal_maternidade")
 
 
 def criar_rubricas_padrao(empresa: Empresa):
@@ -182,7 +186,8 @@ def criar_rubricas_padrao(empresa: Empresa):
 
     existentes = set(Rubrica.objects.filter(empresa=empresa).values_list("codigo", flat=True))
     padrao = RUBRICAS_PADRAO + ([RUBRICA_PENSAO] if settings.FOLHA_PENSAO else []) \
-        + ([RUBRICA_PRO_LABORE] if settings.FOLHA_PRO_LABORE else [])
+        + ([RUBRICA_PRO_LABORE] if settings.FOLHA_PRO_LABORE else []) \
+        + ([RUBRICA_MATERNIDADE] if settings.FOLHA_AFASTAMENTOS else [])
     novas = [
         Rubrica(empresa=empresa, codigo=codigo, descricao=desc, tipo=tipo, natureza=nat,
                 inc_cp=cp, inc_irrf=ir, inc_fgts=fg, papel=papel)

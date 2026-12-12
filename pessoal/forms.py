@@ -3,7 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
-from .models import Cargo, Dependente, Funcionario
+from .models import Afastamento, Cargo, Dependente, Funcionario
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -119,3 +119,17 @@ class JornadaForm(forms.Form):
         if horas > self.maximo:
             raise forms.ValidationError(f"O limite a partir de 16/12/2026 é de {self.maximo} horas.")
         return horas
+
+
+
+class AfastamentoForm(forms.ModelForm):
+    class Meta:
+        model = Afastamento
+        fields = ["motivo", "inicio", "retorno", "observacao"]
+        widgets = {"inicio": DATA, "retorno": DATA}
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("inicio") and dados.get("retorno") and dados["retorno"] <= dados["inicio"]:
+            self.add_error("retorno", "A volta tem de ser depois do primeiro dia afastado.")
+        return dados

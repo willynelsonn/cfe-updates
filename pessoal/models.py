@@ -229,3 +229,38 @@ class Dependente(models.Model):
 
     def da_direito_salario_familia(self, data: date) -> bool:
         return self.dependente_salario_familia and (self.idade_em(data) < 14 or self.incapaz)
+
+
+
+class Afastamento(models.Model):
+    """Afastamento temporário (S-2230). Códigos da Tabela 18 a confirmar pelo escritório."""
+
+    MOTIVO = [
+        ("03", "Doença ou acidente não relacionado ao trabalho"),
+        ("01", "Acidente ou doença do trabalho"),
+        ("17", "Licença-maternidade (120 dias)"),
+    ]
+
+    funcionario = models.ForeignKey(Funcionario, on_delete=models.CASCADE, related_name="afastamentos")
+    motivo = models.CharField(max_length=2, choices=MOTIVO)
+    inicio = models.DateField("primeiro dia afastado")
+    retorno = models.DateField("dia da volta ao trabalho", null=True, blank=True,
+                               help_text="Deixe em branco se ainda não se sabe.")
+    observacao = models.CharField("observação", max_length=100, blank=True)
+
+    class Meta:
+        ordering = ["-inicio"]
+
+    def __str__(self):
+        return f"{self.get_motivo_display()} desde {self.inicio:%d/%m/%Y}"
+
+    @property
+    def ultimo_dia(self) -> date | None:
+        """Último dia afastado. Maternidade sem retorno informado: 120 dias."""
+        from datetime import timedelta
+
+        if self.retorno:
+            return self.retorno - timedelta(days=1)
+        if self.motivo == "17":
+            return self.inicio + timedelta(days=119)
+        return None

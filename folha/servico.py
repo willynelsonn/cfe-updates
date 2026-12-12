@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+import calendar
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -21,6 +22,7 @@ PAPEIS_AUTOMATICOS = {
     "salario", "dsr_he", "insalubridade", "periculosidade", "salario_familia", "inss", "irrf", "vale_transporte",
     "ferias", "ferias_terco", "ferias_ant", "ferias_terco_ant", "ferias_adiant", "ferias_abono", "ferias_comp",
     "irrf_ferias", "adiant13", "dec13", "desc_adiant13", "inss13", "irrf13", "pro_labore",
+    "sal_maternidade",
 }
 ALIQUOTA_INSS_SOCIO = Decimal("11")  # contribuinte individual com retenção pela empresa, até o teto
 PAPEIS_VARIAVEIS = {"he50", "he100", "dsr_he", "ad_noturno"}
@@ -250,10 +252,24 @@ def _folha_mensal(
         # Mês comercial: se as férias cobrem o mês inteiro não há salário a pagar.
         ultimo = competencia.fim.day
         dias = max(0, dias - (30 if dias_ferias >= ultimo else dias_ferias))
+    afast = dias_afastado(funcionario, ano, mes) if settings.FOLHA_AFASTAMENTOS else None
+    if afast and (afast["inss"] or afast["maternidade"]):
+        dias = max(0, dias - min(30, afast["inss"] + afast["maternidade"]))
+    else:
+        afast = None
 
     d = Demonstrativo("folha", funcionario, competencia.data_pagamento, dias=dias)
     salario = funcionario.salario
     salario_mes = d.add(rub["salario"], dias, salario * dias / 30)
+    if afast:
+        d.memoria["afastamento"] = afast
+        d.avisos.append("Afastamento no mês: confira vale-transporte, horas extras, salário-família, férias e 13º.")
+        if afast["maternidade"]:
+            if "sal_maternidade" in rub:
+                d.add(rub["sal_maternidade"], afast["maternidade"],
+                      remuneracao_fixa(funcionario, tab) / 30 * afast["maternidade"])
+            else:
+                d.avisos.append("Rubrica de salário-maternidade (4050) inativa ou ausente: valor não calculado.")
     if funcionario.periculosidade:
         d.add(rub["periculosidade"], 30, salario_mes * Decimal("0.30"))
     if funcionario.insalubridade:
@@ -308,7 +324,7 @@ def _folha_mensal(
 
     # INSS: base do mês = este demonstrativo + férias pagas no mês (base_inss_outros).
     # Desconta-se aqui o total do mês menos o INSS já retido no recibo de férias do mês.
-    base_inss = d.soma(lambda r: r.inc_cp == "11") + base_inss_outros
+    base_inss = d.soma(lambda r: r.inc_cp in ("11", "21")) + base_inss_outros
     inss = c.calcular_inss(base_inss, tab)
     d.add(rub["inss"], inss.aliquota_efetiva, max(inss.valor - inss_ja_retido, c.ZERO))
     d.memoria["inss"] = {
@@ -341,6 +357,9 @@ def _folha_mensal(
         d.add(rub["vale_transporte"], 6, min(salario_mes * Decimal("0.06"), funcionario.vale_transporte))
 
     base_fgts = d.soma(lambda r: r.inc_fgts == "11")
+    if afast and afast["acidente"]:
+        # Acidente do trabalho: FGTS continua sobre a remuneração dos dias pagos pelo INSS.
+        base_fgts += remuneracao_fixa(funcionario, tab) / 30 * afast["acidente"]
     d.resumo = {
         "base_inss": inss.base, "valor_inss": inss.valor,
         "base_irrf": irrf.base, "valor_irrf": irrf.valor, "reducao_irrf": irrf.reducao_lei_15270,
@@ -486,6 +505,27 @@ def _pro_labore(f: Funcionario, competencia: Competencia, rub, lancamentos) -> D
     return d
 
 
+def dias_afastado(funcionario: Funcionario, ano: int, mes: int) -> dict[str, int]:
+    """Dias do mês pagos pelo INSS: doença e acidente a partir do 16º dia; maternidade desde o 1º.
+
+    ``acidente`` repete os dias de acidente do trabalho, em que o FGTS continua devido.
+    """
+    ultimo = calendar.monthrange(ano, mes)[1]
+    ini_mes, fim_mes = date(ano, mes, 1), date(ano, mes, ultimo)
+    saida = {"inss": 0, "maternidade": 0, "acidente": 0}
+    for a in funcionario.afastamentos.all():
+        ini = a.inicio + timedelta(days=15) if a.motivo in ("01", "03") else a.inicio
+        a0, a1 = max(ini, ini_mes), min(a.ultimo_dia or fim_mes, fim_mes)
+        if a1 < a0:
+            continue
+        # Mês comercial: o último dia do mês conta como dia 30 (como em dias_trabalhados).
+        n = max(0, (30 if a1 == fim_mes else min(a1.day, 30)) - min(a0.day, 30) + 1)
+        saida["maternidade" if a.motivo == "17" else "inss"] += n
+        if a.motivo == "01":
+            saida["acidente"] += n
+    return saida
+
+
 def _gravar(competencia: Competencia, d: Demonstrativo) -> Holerite:
     proventos = sum((i.valor for i in d.itens if i.rubrica.tipo == 1), c.ZERO)
     descontos = sum((i.valor for i in d.itens if i.rubrica.tipo == 2), c.ZERO)
@@ -518,7 +558,7 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         raise ErroCalculo("Competência fechada não pode ser recalculada.")
     empresa = competencia.empresa
     rub = rubricas_por_papel(empresa)
-    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao", "pro_labore"}
+    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao", "pro_labore", "sal_maternidade"}
     faltando = {p for p, _ in Rubrica.PAPEL if p} - set(rub) - opcionais
     if faltando:
         raise ErroCalculo(f"Rubricas obrigatórias inativas ou ausentes: {', '.join(sorted(faltando))}.")
@@ -609,11 +649,13 @@ class ResumoEncargos:
     irrf: Decimal
     base_fgts: Decimal
     fgts: Decimal
+    salario_maternidade: Decimal = Decimal("0")
 
     @property
     def previdencia_a_recolher(self) -> Decimal:
-        """Estimativa previdenciária da DCTFWeb: segurados + patronal + RAT + terceiros - salário-família."""
-        return self.inss_segurados + self.cpp_patronal + self.rat + self.terceiros - self.salario_familia
+        """Estimativa da DCTFWeb: segurados + patronal + RAT + terceiros - salário-família - salário-maternidade."""
+        return (self.inss_segurados + self.cpp_patronal + self.rat + self.terceiros - self.salario_familia
+                - self.salario_maternidade)
 
     @property
     def darf_estimado(self) -> Decimal:
@@ -650,4 +692,7 @@ def resumo_encargos(competencia: Competencia) -> ResumoEncargos:
         irrf=soma("valor_irrf"),
         base_fgts=soma("base_fgts"),
         fgts=soma("valor_fgts"),
+        salario_maternidade=ItemHolerite.objects.filter(
+            holerite__competencia=competencia, rubrica__papel="sal_maternidade").aggregate(t=Sum("valor"))["t"]
+        or c.ZERO,
     )

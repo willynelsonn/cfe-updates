@@ -17,7 +17,8 @@ def eh_escritorio(user) -> bool:
 ROTAS_DO_SISTEMA = {
     "dashboard", "empresas:selecionar",
     *(f"pessoal:{n}" for n in (
-        "lista", "novo", "detalhe", "editar", "dependente_novo", "dependente_excluir", "cargos", "cargo_editar")),
+        "lista", "novo", "detalhe", "editar", "dependente_novo", "dependente_excluir", "afastamento_novo",
+        "afastamento_excluir", "cargos", "cargo_editar")),
     *(f"folha:{n}" for n in (
         "competencias", "competencia_nova", "competencia", "competencia_editar", "lancamento_novo",
         "lancamento_excluir", "adiantamento", "adiantamento_recibos",
