@@ -86,7 +86,8 @@
   </div>
   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Adicionar lançamento</button>
   {% if descontos_fixos %}<button class="btn fantasma" formaction="{% url 'folha:descontos_lancar' c.pk %}" formnovalidate title="Cria os lançamentos de consignado, plano de saúde e outros descontos fixos que valem neste mês">Lançar descontos fixos ({{ descontos_fixos }})</button>{% endif %}
-  <a class="btn fantasma" href="{% url 'folha:adiantamento' c.pk %}" title="Lança o adiantamento salarial de várias pessoas de uma vez">Adiantamento salarial em lote</a></p>
+  <a class="btn fantasma" href="{% url 'folha:adiantamento' c.pk %}" title="Lança o adiantamento salarial de várias pessoas de uma vez">Adiantamento salarial em lote</a>
+  {% if rpa_ligado %}<a class="btn fantasma" href="{% url 'folha:autonomos' c.pk %}" title="Recibos de pagamento a autônomo (RPA) deste mês">Autônomos (RPA)</a>{% endif %}</p>
 </form>
 {% endif %}
 
@@ -135,7 +136,10 @@
       <tr><td>RAT ajustado ({{ c.empresa.aliq_rat_ajustada|floatformat:4 }}%)</td><td class="num">{{ resumo.rat|floatformat:"2g" }}</td></tr>
       <tr><td>Terceiros ({{ c.empresa.aliq_terceiros }}%)</td><td class="num">{{ resumo.terceiros|floatformat:"2g" }}</td></tr>
       <tr><td>(−) Salário-família</td><td class="num">{{ resumo.salario_familia|floatformat:"2g" }}</td></tr>
+      {% if resumo.rpa_valor %}<tr><td>INSS retido dos autônomos</td><td class="num">{{ resumo.rpa_inss|floatformat:"2g" }}</td></tr>
+      <tr><td>Patronal 20% sobre autônomos {% if not c.empresa.recolhe_cpp_patronal %}<span class="muted">(no DAS)</span>{% endif %}</td><td class="num">{{ resumo.rpa_cpp|floatformat:"2g" }}</td></tr>{% endif %}
       <tr><td>IRRF retido</td><td class="num">{{ resumo.irrf|floatformat:"2g" }}</td></tr>
+      {% if resumo.rpa_irrf %}<tr><td>IRRF retido dos autônomos</td><td class="num">{{ resumo.rpa_irrf|floatformat:"2g" }}</td></tr>{% endif %}
       <tr><td><strong>Total estimado</strong></td><td class="num"><strong>{{ resumo.darf_estimado|floatformat:"2g" }}</strong></td></tr>
     </table>
     <p class="muted">Estimativa para conferência; o valor oficial é calculado pela Receita a partir do eSocial.</p>

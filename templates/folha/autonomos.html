@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Autônomos (RPA) · {{ c }}{% endblock %}
+{% block content %}
+<div class="topo"><h1>Autônomos (RPA) · folha de {{ c }}</h1><div class="acoes">{% if pagamentos %}<a class="btn" target="_blank" href="{% url 'folha:autonomos_recibos' c.pk %}">Imprimir recibos</a>{% endif %}<a class="btn fantasma" href="{% url 'folha:competencia' c.pk %}">Voltar</a></div></div>
+<div class="card">
+  <p class="dica">INSS de 11% retido do autônomo até o teto e IRRF pela tabela mensal, sem dependentes. Se ele já teve INSS retido em outra empresa no mês, ajuste à mão. O envio ao eSocial ainda não é feito pelo sistema.</p>
+  <div class="tabela"><table>
+    <thead><tr><th>Data</th><th>Nome</th><th>Serviço</th><th class="num">Bruto</th><th class="num">INSS</th><th class="num">IRRF</th><th class="num">Líquido</th><th></th></tr></thead>
+    <tbody>{% for p in pagamentos %}<tr><td>{{ p.data|date:"d/m/Y" }}</td><td>{{ p.nome }}</td><td>{{ p.servico }}</td><td class="num">{{ p.valor|moeda }}</td><td class="num">{{ p.inss|moeda }}</td><td class="num">{{ p.irrf|moeda }}</td><td class="num">{{ p.liquido|moeda }}</td>
+      <td class="direita">{% if c.editavel %}<form class="inline" method="post" action="{% url 'folha:autonomo_excluir' p.pk %}" data-confirmar="Excluir este pagamento?">{% csrf_token %}<button class="btn pequeno fantasma perigo">Excluir</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="8" class="muted">Nenhum pagamento a autônomo neste mês.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% if c.editavel %}<form method="post" class="card">{% csrf_token %}
+  <h2>Novo pagamento</h2>
+  <div class="form-grid">{% for campo in form %}<div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>{{ campo }}{% for e in campo.errors %}<div class="erro">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+  <p><button class="btn primario">Calcular e salvar</button></p>
+</form>{% endif %}
+{% endblock %}

@@ -11,7 +11,7 @@
   </div>
   <div class="acoes">
     <a class="btn" href="{% url 'pessoal:editar' f.pk %}" title="Altera dados pessoais e do contrato">Editar cadastro</a>
-    {% if f.ativo and not f.socio %}
+    {% if f.ativo and not f.fora_da_clt %}
       <a class="btn" href="{% url 'folha:ferias_nova' %}?funcionario={{ f.pk }}" title="Programa, calcula e envia as férias">{% icone "ferias" %} Programar férias</a>
       <a class="btn perigo" href="{% url 'folha:rescisao_nova' %}?funcionario={{ f.pk }}" title="Calcula as verbas rescisórias e envia o desligamento">{% icone "saida" %} Calcular rescisão</a>
     {% endif %}
@@ -88,7 +88,7 @@
       <p class="dica">Modelos já preenchidos com os dados da pessoa. Revise o texto antes de usar.</p>
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'declaracao-dependentes' %}">Declaração de dependentes</a>
-        {% if not f.socio %}<a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
+        {% if not f.fora_da_clt %}<a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'aviso-previo' %}">Aviso prévio</a>
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'carta-dispensa' %}">Comunicação de desligamento</a>{% endif %}
       </p>
@@ -109,7 +109,7 @@
   <div>
     <section class="card">
       <div class="card-cab"><div><h2>Quanto custa por mês</h2><span class="dica">Estimativa com a tributação da empresa</span></div></div>
-      {% if f.socio %}<p class="muted">Sócio com pró-labore: sem custo de CLT (FGTS, férias, 13º).</p>{% else %}{% include "folha/_custo_detalhe.html" %}{% endif %}
+      {% if f.fora_da_clt %}<p class="muted">{% if f.socio %}Sócio com pró-labore{% else %}Estagiário{% endif %}: sem custo de CLT (FGTS, férias, 13º).</p>{% else %}{% include "folha/_custo_detalhe.html" %}{% endif %}
     </section>
     <section class="card">
       <h2>eSocial</h2>

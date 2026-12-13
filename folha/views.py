@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import FileResponse, Http404, HttpResponse
@@ -29,16 +30,16 @@ from . import calculo as c
 from .conformidade import problemas_ferias, proximo_periodo_aquisitivo
 from .custo import aliquota_encargos, custo_mensal, custos_da_empresa, liquido_estimado
 from .forms import (
-    CompetenciaForm, ConvencaoForm, DescontoFixoForm, FechamentoForm, FeriasForm, LancamentoForm, RescisaoForm,
-    RubricaForm,
+    CompetenciaForm, ConvencaoForm, DescontoFixoForm, FechamentoForm, FeriasForm, LancamentoForm,
+    PagamentoAutonomoForm, RescisaoForm, RubricaForm,
 )
 from .guias import atualizar_guias, emitir_darf
 from .models import (
-    Competencia, Convencao, DescontoFixo, Ferias, Guia, Holerite, Lancamento, Rescisao, Rubrica,
+    Competencia, Convencao, DescontoFixo, Ferias, Guia, Holerite, Lancamento, PagamentoAutonomo, Rescisao, Rubrica,
     criar_rubricas_padrao,
 )
 from .rescisao import REGRAS, ErroRescisao, calcular_rescisao, problemas_rescisao
-from .servico import ErroCalculo, calcular_competencia, calcular_ferias, resumo_encargos
+from .servico import ErroCalculo, calcular_competencia, calcular_ferias, calcular_rpa, resumo_encargos
 from .tabelas import tabela_atualizada, tabelas_do_ano
 
 
@@ -166,6 +167,7 @@ def competencia(request, pk):
         "form_lancamento": LancamentoForm(competencia=comp) if not comp.decimo_terceiro else None,
         "lancamentos": comp.lancamentos.select_related("funcionario", "rubrica"),
         "tem_adiantamento": comp.lancamentos.filter(rubrica__codigo="9200").exists(),
+        "rpa_ligado": settings.FOLHA_RPA,
         "descontos_fixos": sum(
             1 for d in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa, rubrica__ativa=True)
             .select_related("funcionario")
@@ -266,6 +268,55 @@ def adiantamento_recibos(request, pk):
     lancs = comp.lancamentos.filter(rubrica=rub).select_related("funcionario__cargo").order_by("funcionario__nome")
     return render(request, "folha/adiantamento_recibos.html", {
         "c": comp, "empresa": comp.empresa, "lancamentos": lancs, "hoje": timezone.localdate(),
+    })
+
+
+def _rpa_ligado(request, pk) -> Competencia:
+    if not settings.FOLHA_RPA:
+        raise Http404
+    return _competencia(request, pk)
+
+
+@login_required
+def autonomos(request, pk):
+    comp = _rpa_ligado(request, pk)
+    form = PagamentoAutonomoForm(request.POST or None, initial={"data": comp.data_pagamento})
+    if request.method == "POST" and form.is_valid():
+        if comp.status == "fechada":
+            messages.error(request, "Folha fechada: reabra para incluir pagamento a autônomo.")
+            return redirect("folha:autonomos", pk=comp.pk)
+        p = form.save(commit=False)
+        p.competencia = comp
+        cpf = "".join(ch for ch in p.cpf if ch.isdigit())
+        ja = sum((o.valor for o in comp.autonomos.all() if "".join(ch for ch in o.cpf if ch.isdigit()) == cpf),
+                 Decimal("0"))
+        p.inss, p.irrf = calcular_rpa(p.valor, comp.ano, ja)
+        p.save()
+        messages.success(request, f"Pagamento a {p.nome} registrado: INSS {p.inss}, IRRF {p.irrf}.")
+        return redirect("folha:autonomos", pk=comp.pk)
+    return render(request, "folha/autonomos.html", {"c": comp, "form": form, "pagamentos": comp.autonomos.all()})
+
+
+@login_required
+@require_POST
+def autonomo_excluir(request, pk):
+    if not settings.FOLHA_RPA or request.empresa is None:
+        raise Http404
+    p = get_object_or_404(PagamentoAutonomo, pk=pk, competencia__empresa=request.empresa)
+    comp = p.competencia
+    if comp.status == "fechada":
+        messages.error(request, "Folha fechada: reabra para excluir.")
+    else:
+        p.delete()
+        messages.success(request, "Pagamento excluído.")
+    return redirect("folha:autonomos", pk=comp.pk)
+
+
+@login_required
+def autonomos_recibos(request, pk):
+    comp = _rpa_ligado(request, pk)
+    return render(request, "folha/autonomos_recibos.html", {
+        "c": comp, "empresa": comp.empresa, "pagamentos": comp.autonomos.all(), "hoje": timezone.localdate(),
     })
 
 

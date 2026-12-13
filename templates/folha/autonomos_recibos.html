@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Recibos de autônomo · {{ c }}{% endblock %}
+{% block content %}
+<div class="topo nao-imprimir"><h1>Recibos de autônomo · {{ c }}</h1><div class="acoes"><button class="btn primario" onclick="window.print()">Imprimir</button></div></div>
+{% for p in pagamentos %}
+<div class="doc holerite">
+  <h2 style="text-align:center">RECIBO DE PAGAMENTO A AUTÔNOMO (RPA)</h2>
+  <p><strong>{{ empresa.razao_social }}</strong> · CNPJ {{ empresa.nr_insc_formatado }}</p>
+  <p>Recebi de {{ empresa.razao_social }} a importância líquida de <strong>{{ p.liquido|moeda }}</strong> pelo serviço de {{ p.servico }}, conforme abaixo.</p>
+  <table>
+    <tr><td>Valor bruto</td><td class="num">{{ p.valor|moeda }}</td></tr>
+    <tr><td>(−) INSS retido (11%)</td><td class="num">{{ p.inss|moeda }}</td></tr>
+    <tr><td>(−) IRRF retido</td><td class="num">{{ p.irrf|moeda }}</td></tr>
+    <tr><td><strong>Líquido</strong></td><td class="num"><strong>{{ p.liquido|moeda }}</strong></td></tr>
+  </table>
+  <p>{{ p.nome }} · CPF {{ p.cpf }}{% if p.nit %} · NIT {{ p.nit }}{% endif %}</p>
+  <p style="margin-top:28px">{{ empresa.municipio|default:"________________" }}, {{ p.data|date:"d \d\e F \d\e Y" }}.</p>
+  <p style="margin-top:40px">_______________________________ {{ p.nome }}</p>
+</div>
+{% empty %}<p class="muted">Nenhum pagamento a autônomo neste mês.</p>{% endfor %}
+{% endblock %}

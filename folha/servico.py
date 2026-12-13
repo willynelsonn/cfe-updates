@@ -22,7 +22,7 @@ PAPEIS_AUTOMATICOS = {
     "salario", "dsr_he", "insalubridade", "periculosidade", "salario_familia", "inss", "irrf", "vale_transporte",
     "ferias", "ferias_terco", "ferias_ant", "ferias_terco_ant", "ferias_adiant", "ferias_abono", "ferias_comp",
     "irrf_ferias", "adiant13", "dec13", "desc_adiant13", "inss13", "irrf13", "pro_labore",
-    "sal_maternidade",
+    "sal_maternidade", "bolsa_estagio", "aux_transporte",
 }
 ALIQUOTA_INSS_SOCIO = Decimal("11")  # contribuinte individual com retenção pela empresa, até o teto
 PAPEIS_VARIAVEIS = {"he50", "he100", "dsr_he", "ad_noturno"}
@@ -160,8 +160,8 @@ def calcular_ferias(ferias: Ferias) -> Ferias:
     IRRF: tributado em separado no pagamento (regime de caixa), com dedução do INSS retido.
     """
     f = ferias.funcionario
-    if f.socio:
-        raise ErroCalculo("Sócio (pró-labore) não tem férias pela CLT.")
+    if f.fora_da_clt:
+        raise ErroCalculo("Sócio e estagiário não têm férias pela CLT.")
     tab = tabelas_do_ano(ferias.inicio.year)
     base = remuneracao_fixa(f, tab)
     media = media_variaveis(f, ferias.aquisitivo_inicio, ferias.aquisitivo_fim, ferias.data_pagamento)
@@ -485,6 +485,58 @@ def _decimo_terceiro(funcionario: Funcionario, competencia: Competencia, rub) ->
     return d
 
 
+def calcular_rpa(valor: Decimal, ano: int, ja_pago: Decimal = Decimal("0")) -> tuple[Decimal, Decimal]:
+    """INSS de 11% retido do autônomo até o teto (somando o que já se pagou a ele no mês) e IRRF da tabela mensal.
+
+    shortcut: não considera INSS retido por outras empresas no mês nem dependentes; informar à mão se houver.
+    """
+    tab = tabelas_do_ano(ano)
+    base = max(c.ZERO, min(valor, tab.teto_inss - ja_pago))
+    inss = c.r2(base * ALIQUOTA_INSS_SOCIO / 100)
+    return inss, c.calcular_irrf(valor, inss, 0, tab).valor
+
+
+def _descontos_livres(d: Demonstrativo, lancamentos, onde: str) -> None:
+    """Descontos livres (adiantamento, descontos fixos) entram; não mudam INSS nem IRRF, calculados antes."""
+    for lanc in lancamentos:
+        if lanc.rubrica.tipo == 2 and not lanc.rubrica.papel and lanc.valor:
+            d.add(lanc.rubrica, lanc.quantidade, lanc.valor)
+        else:
+            d.avisos.append(f"Lançamento de '{lanc.rubrica}' ignorado: o recibo de {onde} só aceita descontos.")
+
+
+def _bolsa_estagio(f: Funcionario, competencia: Competencia, rub, lancamentos) -> Demonstrativo | None:
+    """Bolsa de estágio: só IRRF pela tabela. Sem INSS, FGTS, 13º nem desconto de VT; auxílio-transporte à parte."""
+    ano, mes = competencia.ano, competencia.mes
+    tab = tabelas_do_ano(ano)
+    dias = c.dias_trabalhados(ano, mes, f.data_admissao, f.data_desligamento)
+    if dias == 0:
+        return None
+    d = Demonstrativo("folha", f, competencia.data_pagamento, dias=dias)
+    if "bolsa_estagio" not in rub:
+        d.avisos.append("Rubrica da bolsa de estágio (1095) inativa ou ausente: bolsa não calculada.")
+        return d
+    bolsa = d.add(rub["bolsa_estagio"], dias, f.salario * dias / 30)
+    if f.vale_transporte > 0:
+        if "aux_transporte" in rub:
+            d.add(rub["aux_transporte"], dias, f.vale_transporte * dias / 30)
+        else:
+            d.avisos.append("Rubrica do auxílio-transporte (1096) inativa ou ausente: auxílio não calculado.")
+    deps = f.dependentes.filter(dependente_irrf=True).count()
+    irrf = c.calcular_irrf(bolsa, c.ZERO, deps, tab)
+    d.add(rub["irrf"], irrf.aliquota, irrf.valor)
+    _descontos_livres(d, lancamentos, "estágio")
+    if f.data_admissao <= date(ano - 1, mes, min(f.data_admissao.day, 28)):
+        d.avisos.append("Estágio com 1 ano ou mais: confira o recesso remunerado (lance à mão).")
+    d.memoria = {"bolsa": str(bolsa), "irrf": {"base": str(irrf.base), "valor": str(irrf.valor), "dependentes": deps}}
+    d.resumo = {
+        "base_inss": c.ZERO, "valor_inss": c.ZERO, "base_irrf": irrf.base, "valor_irrf": irrf.valor,
+        "reducao_irrf": irrf.reducao_lei_15270, "dependentes_irrf": deps, "base_fgts": c.ZERO,
+        "valor_fgts": c.ZERO, "salario_familia": c.ZERO,
+    }
+    return d
+
+
 def _pro_labore(f: Funcionario, competencia: Competencia, rub, lancamentos) -> Demonstrativo | None:
     """Recibo de pró-labore: INSS de 11% até o teto e IRRF da tabela progressiva. Sem FGTS, VT nem 13º."""
     ano, mes = competencia.ano, competencia.mes
@@ -502,12 +554,7 @@ def _pro_labore(f: Funcionario, competencia: Competencia, rub, lancamentos) -> D
     deps = f.dependentes.filter(dependente_irrf=True).count()
     irrf = c.calcular_irrf(valor, inss, deps, tab)
     d.add(rub["irrf"], irrf.aliquota, irrf.valor)
-    # Descontos livres (adiantamento, descontos fixos) entram; não mudam INSS nem IRRF, calculados só sobre o valor.
-    for lanc in lancamentos:
-        if lanc.rubrica.tipo == 2 and not lanc.rubrica.papel and lanc.valor:
-            d.add(lanc.rubrica, lanc.quantidade, lanc.valor)
-        else:
-            d.avisos.append(f"Lançamento de '{lanc.rubrica}' ignorado: o recibo de pró-labore só aceita descontos.")
+    _descontos_livres(d, lancamentos, "pró-labore")
     d.memoria = {"pro_labore": str(valor), "inss": {"base": str(base_inss), "aliquota": "11", "valor": str(inss)},
                  "irrf": {"base": str(irrf.base), "valor": str(irrf.valor), "dependentes": deps}}
     d.resumo = {
@@ -571,7 +618,8 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         raise ErroCalculo("Competência fechada não pode ser recalculada.")
     empresa = competencia.empresa
     rub = rubricas_por_papel(empresa)
-    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao", "pro_labore", "sal_maternidade"}
+    opcionais = {"he50", "he100", "ad_noturno", "faltas", "dsr_faltas", "pensao", "pro_labore", "sal_maternidade",
+                 "bolsa_estagio", "aux_transporte"}
     faltando = {p for p, _ in Rubrica.PAPEL if p} - set(rub) - opcionais
     if faltando:
         raise ErroCalculo(f"Rubricas obrigatórias inativas ou ausentes: {', '.join(sorted(faltando))}.")
@@ -590,14 +638,16 @@ def calcular_competencia(competencia: Competencia) -> list[str]:
         if f.ativo_na_competencia(competencia.ano, competencia.mes) and f.pk not in rescindidos
     ]
 
-    socios = [f for f in funcionarios if f.socio]
-    funcionarios = [f for f in funcionarios if not f.socio]
-    for s in socios:
-        if not settings.FOLHA_PRO_LABORE:
-            avisos.append(f"{s.nome}: sócio fora da folha (cálculo do pró-labore desligado).")
+    fora = [f for f in funcionarios if f.fora_da_clt]
+    funcionarios = [f for f in funcionarios if not f.fora_da_clt]
+    for s in fora:
+        ligado, calculo, nome, de_que = ((settings.FOLHA_PRO_LABORE, _pro_labore, "sócio", "do pró-labore") if s.socio
+                                 else (settings.FOLHA_ESTAGIARIO, _bolsa_estagio, "estagiário", "da bolsa"))
+        if not ligado:
+            avisos.append(f"{s.nome}: {nome} fora da folha (cálculo {de_que} desligado).")
         elif not competencia.decimo_terceiro:
             meus = list(competencia.lancamentos.filter(funcionario=s).select_related("rubrica"))
-            if d := _pro_labore(s, competencia, rub, meus):
+            if d := calculo(s, competencia, rub, meus):
                 _gravar(competencia, d)
                 avisos += [f"{s.nome}: {a}" for a in d.avisos]
 
@@ -670,16 +720,20 @@ class ResumoEncargos:
     base_fgts: Decimal
     fgts: Decimal
     salario_maternidade: Decimal = Decimal("0")
+    rpa_valor: Decimal = Decimal("0")
+    rpa_inss: Decimal = Decimal("0")
+    rpa_cpp: Decimal = Decimal("0")
+    rpa_irrf: Decimal = Decimal("0")
 
     @property
     def previdencia_a_recolher(self) -> Decimal:
         """Estimativa da DCTFWeb: segurados + patronal + RAT + terceiros - salário-família - salário-maternidade."""
         return (self.inss_segurados + self.cpp_patronal + self.rat + self.terceiros - self.salario_familia
-                - self.salario_maternidade)
+                - self.salario_maternidade + self.rpa_inss + self.rpa_cpp)
 
     @property
     def darf_estimado(self) -> Decimal:
-        return self.previdencia_a_recolher + self.irrf
+        return self.previdencia_a_recolher + self.irrf + self.rpa_irrf
 
     @property
     def custo_total_empresa(self) -> Decimal:
@@ -698,7 +752,13 @@ def resumo_encargos(competencia: Competencia) -> ResumoEncargos:
     cpp = c.r2(base_inss * aliq_cpp / 100)
     rat = c.r2(base_empregados * empresa.aliq_rat_ajustada / 100) if empresa.recolhe_cpp_patronal else c.ZERO
     terceiros = c.ZERO if empresa.optante_simples else c.r2(base_empregados * empresa.aliq_terceiros / 100)
+    rpa = (competencia.autonomos.aggregate(v=Sum("valor"), i=Sum("inss"), r=Sum("irrf"))
+           if settings.FOLHA_RPA else {})
+    rpa_valor = rpa.get("v") or c.ZERO
+    # Autônomo: 20% patronal fora do Simples e no Anexo IV; nos demais anexos a CPP está no DAS.
+    rpa_cpp = c.r2(rpa_valor * tab.cpp_patronal / 100) if empresa.recolhe_cpp_patronal else c.ZERO
     return ResumoEncargos(
+        rpa_valor=rpa_valor, rpa_inss=rpa.get("i") or c.ZERO, rpa_irrf=rpa.get("r") or c.ZERO, rpa_cpp=rpa_cpp,
         funcionarios=len({h.funcionario_id for h in hs}),
         total_proventos=soma("total_proventos"),
         total_descontos=soma("total_descontos"),

@@ -8,7 +8,7 @@ from portal.anexos import tipo_do_arquivo
 
 from . import calculo as c
 from .conformidade import CRITICO, problemas_ferias
-from .models import Competencia, Convencao, DescontoFixo, Ferias, Lancamento, Rubrica
+from .models import Competencia, Convencao, DescontoFixo, Ferias, Lancamento, PagamentoAutonomo, Rubrica
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -134,7 +134,7 @@ class FeriasForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["funcionario"].queryset = Funcionario.objects.filter(
             empresa=empresa, data_desligamento__isnull=True
-        ).exclude(categoria="723").order_by("nome")
+        ).exclude(categoria__in=("723", "901")).order_by("nome")
         for campo in ("data_pagamento", "data_aviso"):
             self.fields[campo].required = False
             self.fields[campo].help_text += " Deixe em branco para o sistema sugerir."
@@ -172,7 +172,7 @@ class RescisaoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["funcionario"].queryset = Funcionario.objects.filter(
             empresa=empresa, data_desligamento__isnull=True
-        ).exclude(categoria="723").order_by("nome")
+        ).exclude(categoria__in=("723", "901")).order_by("nome")
         self.fields["data_pagamento"].required = False
         self.fields["data_pagamento"].help_text += " Deixe em branco para usar o último dia do prazo."
 
@@ -242,3 +242,17 @@ class ConvencaoForm(forms.ModelForm):
         if dados.get("conferir_piso") and not dados.get("piso"):
             self.add_error("piso", "Informe o piso para ligar o aviso.")
         return dados
+
+
+
+class PagamentoAutonomoForm(forms.ModelForm):
+    class Meta:
+        model = PagamentoAutonomo
+        fields = ["nome", "cpf", "nit", "servico", "data", "valor"]
+        widgets = {"data": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def clean_valor(self):
+        v = self.cleaned_data["valor"]
+        if v <= 0:
+            raise forms.ValidationError("Informe um valor maior que zero.")
+        return v

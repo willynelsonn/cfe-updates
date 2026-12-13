@@ -5,6 +5,7 @@ from uuid import uuid4
 from django.db import models
 
 from empresas.models import Empresa, _storage_privado
+from empresas.validators import validar_cpf
 from pessoal.models import Funcionario
 
 
@@ -50,6 +51,8 @@ class Rubrica(models.Model):
         ("pensao", "Pensão alimentícia"),
         ("pro_labore", "Pró-labore"),
         ("sal_maternidade", "Salário-maternidade"),
+        ("bolsa_estagio", "Bolsa de estágio"),
+        ("aux_transporte", "Auxílio-transporte do estagiário"),
         # 13º salário
         ("adiant13", "Adiantamento do 13º (1ª parcela)"),
         ("dec13", "13º salário"),
@@ -178,6 +181,11 @@ RUBRICA_PENSAO = ("9213", "Pensão alimentícia", 2, "9213", "00", "51", "00", "
 # Só com FOLHA_PRO_LABORE ligada. Natureza 1000 a confirmar pelo escritório antes do eSocial do sócio.
 RUBRICA_PRO_LABORE = ("1090", "Pró-labore", 1, "1000", "11", "11", "00", "pro_labore")
 # Só com FOLHA_AFASTAMENTOS ligada. Natureza 4050 e codIncCP 21 a confirmar.
+# Só com FOLHA_ESTAGIARIO ligada. Naturezas 1350 e 1810 e incidências a confirmar.
+RUBRICAS_ESTAGIO = [
+    ("1095", "Bolsa de estágio", 1, "1350", "00", "11", "00", "bolsa_estagio"),
+    ("1096", "Auxílio-transporte (estágio)", 1, "1810", "00", "9", "00", "aux_transporte"),
+]
 RUBRICA_MATERNIDADE = ("4050", "Salário-maternidade", 1, "4050", "21", "11", "11", "sal_maternidade")
 
 
@@ -187,7 +195,8 @@ def criar_rubricas_padrao(empresa: Empresa):
     existentes = set(Rubrica.objects.filter(empresa=empresa).values_list("codigo", flat=True))
     padrao = RUBRICAS_PADRAO + ([RUBRICA_PENSAO] if settings.FOLHA_PENSAO else []) \
         + ([RUBRICA_PRO_LABORE] if settings.FOLHA_PRO_LABORE else []) \
-        + ([RUBRICA_MATERNIDADE] if settings.FOLHA_AFASTAMENTOS else [])
+        + ([RUBRICA_MATERNIDADE] if settings.FOLHA_AFASTAMENTOS else []) \
+        + (RUBRICAS_ESTAGIO if settings.FOLHA_ESTAGIARIO else [])
     novas = [
         Rubrica(empresa=empresa, codigo=codigo, descricao=desc, tipo=tipo, natureza=nat,
                 inc_cp=cp, inc_irrf=ir, inc_fgts=fg, papel=papel)
@@ -568,3 +577,25 @@ class Convencao(models.Model):
 
     def __str__(self):
         return f"{self.sindicato} ({self.vigencia_inicio:%m/%Y} a {self.vigencia_fim:%m/%Y})"
+
+
+
+class PagamentoAutonomo(models.Model):
+    """Recibo de pagamento a autônomo (RPA), categoria 701. Valores retidos gravados no momento do cadastro."""
+
+    competencia = models.ForeignKey(Competencia, on_delete=models.CASCADE, related_name="autonomos")
+    nome = models.CharField(max_length=120)
+    cpf = models.CharField("CPF", max_length=14, validators=[validar_cpf])
+    nit = models.CharField("NIT/PIS", max_length=14, blank=True)
+    servico = models.CharField("serviço prestado", max_length=150)
+    data = models.DateField("data do pagamento")
+    valor = models.DecimalField("valor bruto", max_digits=12, decimal_places=2)
+    inss = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    irrf = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["data", "nome"]
+
+    @property
+    def liquido(self):
+        return self.valor - self.inss - self.irrf

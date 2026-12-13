@@ -52,6 +52,7 @@ class Funcionario(models.Model):
         ("106", "106 - Trabalhador temporário (Lei 6.019/1974)"),
         ("111", "111 - Contrato de trabalho intermitente"),
         ("723", "723 - Contribuinte individual: empresário ou sócio (pró-labore)"),
+        ("901", "901 - Estagiário"),
     ]
     TIPO_CONTRATO = [(1, "Prazo indeterminado"), (2, "Prazo determinado (em dias)"), (3, "Prazo determinado (por ocorrência)")]
     TIPO_JORNADA = [
@@ -183,6 +184,15 @@ class Funcionario(models.Model):
     @property
     def socio(self):
         return self.categoria == "723"
+
+    @property
+    def estagiario(self):
+        return self.categoria == "901"
+
+    @property
+    def fora_da_clt(self):
+        """Sócio e estagiário: sem férias, 13º, rescisão e custo de CLT."""
+        return self.categoria in ("723", "901")
 
 
 class Dependente(models.Model):
