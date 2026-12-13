@@ -272,9 +272,10 @@ def adiantamento_recibos(request, pk):
 
 
 def _rpa_ligado(request, pk) -> Competencia:
-    if not settings.FOLHA_RPA:
+    comp = _competencia(request, pk) if settings.FOLHA_RPA else None
+    if comp is None or comp.decimo_terceiro:
         raise Http404
-    return _competencia(request, pk)
+    return comp
 
 
 @login_required
@@ -288,9 +289,9 @@ def autonomos(request, pk):
         p = form.save(commit=False)
         p.competencia = comp
         cpf = "".join(ch for ch in p.cpf if ch.isdigit())
-        ja = sum((o.valor for o in comp.autonomos.all() if "".join(ch for ch in o.cpf if ch.isdigit()) == cpf),
-                 Decimal("0"))
-        p.inss, p.irrf = calcular_rpa(p.valor, comp.ano, ja)
+        antes = [o for o in comp.autonomos.all() if "".join(ch for ch in o.cpf if ch.isdigit()) == cpf]
+        p.inss, p.irrf = calcular_rpa(p.valor, comp.ano, *(sum((getattr(o, k) for o in antes), Decimal("0"))
+                                                          for k in ("valor", "inss", "irrf")))
         p.save()
         messages.success(request, f"Pagamento a {p.nome} registrado: INSS {p.inss}, IRRF {p.irrf}.")
         return redirect("folha:autonomos", pk=comp.pk)

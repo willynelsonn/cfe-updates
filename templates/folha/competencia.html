@@ -87,7 +87,7 @@
   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Adicionar lançamento</button>
   {% if descontos_fixos %}<button class="btn fantasma" formaction="{% url 'folha:descontos_lancar' c.pk %}" formnovalidate title="Cria os lançamentos de consignado, plano de saúde e outros descontos fixos que valem neste mês">Lançar descontos fixos ({{ descontos_fixos }})</button>{% endif %}
   <a class="btn fantasma" href="{% url 'folha:adiantamento' c.pk %}" title="Lança o adiantamento salarial de várias pessoas de uma vez">Adiantamento salarial em lote</a>
-  {% if rpa_ligado %}<a class="btn fantasma" href="{% url 'folha:autonomos' c.pk %}" title="Recibos de pagamento a autônomo (RPA) deste mês">Autônomos (RPA)</a>{% endif %}</p>
+  {% if rpa_ligado and not c.decimo_terceiro %}<a class="btn fantasma" href="{% url 'folha:autonomos' c.pk %}" title="Recibos de pagamento a autônomo (RPA) deste mês">Autônomos (RPA)</a>{% endif %}</p>
 </form>
 {% endif %}
 

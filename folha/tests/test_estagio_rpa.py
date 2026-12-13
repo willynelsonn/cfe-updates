@@ -55,7 +55,7 @@ class EstagiarioTests(TestCase):
 
         self.assertNotIn(self.est, FeriasForm(empresa=self.e).fields["funcionario"].queryset)
         self.assertNotIn(self.est, RescisaoForm(empresa=self.e).fields["funcionario"].queryset)
-        with self.assertRaises(ErroESocial):
+        with self.assertRaisesMessage(ErroESocial, "estagiário"):
             fechar_competencia(self.comp)
 
 
@@ -69,10 +69,24 @@ class AutonomoTests(TestCase):
     def test_inss_11_ate_o_teto_somando_o_mes(self):
         inss, _ = calcular_rpa(D("1000"), 2026)
         self.assertEqual(inss, D("110.00"))
-        inss, _ = calcular_rpa(D("1000"), 2026, ja_pago=self.teto - D("500"))
+        inss, _ = calcular_rpa(D("1000"), 2026, ja_valor=self.teto - D("500"))
         self.assertEqual(inss, D("55.00"))
-        inss, _ = calcular_rpa(D("1000"), 2026, ja_pago=self.teto)
+        inss, _ = calcular_rpa(D("1000"), 2026, ja_valor=self.teto)
         self.assertEqual(inss, D("0"))
+
+    def test_irrf_de_dois_rpa_soma_o_mes(self):
+        i1, r1 = calcular_rpa(D("3000"), 2026)
+        i2, r2 = calcular_rpa(D("3000"), 2026, D("3000"), i1, r1)
+        inss, irrf = calcular_rpa(D("6000"), 2026)
+        self.assertEqual(r1 + r2, irrf)
+
+    def test_rpa_trava_o_fechamento(self):
+        PagamentoAutonomo.objects.create(competencia=self.comp, nome="A", cpf="52998224725", servico="x",
+                                         data=date(2026, 10, 1), valor=D("1000"), inss=D("110"))
+        fabrica.funcionario(self.e)
+        calcular_competencia(self.comp)
+        with self.assertRaisesMessage(ErroESocial, "autônomo"):
+            fechar_competencia(self.comp)
 
     def test_tela_grava_e_entra_no_resumo(self):
         User.objects.create_superuser("adm", "a@example.com", "x")

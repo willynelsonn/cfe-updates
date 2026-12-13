@@ -485,15 +485,17 @@ def _decimo_terceiro(funcionario: Funcionario, competencia: Competencia, rub) ->
     return d
 
 
-def calcular_rpa(valor: Decimal, ano: int, ja_pago: Decimal = Decimal("0")) -> tuple[Decimal, Decimal]:
-    """INSS de 11% retido do autônomo até o teto (somando o que já se pagou a ele no mês) e IRRF da tabela mensal.
+def calcular_rpa(valor: Decimal, ano: int, ja_valor: Decimal = Decimal("0"), ja_inss: Decimal = Decimal("0"),
+                 ja_irrf: Decimal = Decimal("0")) -> tuple[Decimal, Decimal]:
+    """INSS de 11% retido do autônomo até o teto e IRRF da tabela mensal, somando o que já se pagou a ele no mês.
 
     shortcut: não considera INSS retido por outras empresas no mês nem dependentes; informar à mão se houver.
     """
     tab = tabelas_do_ano(ano)
-    base = max(c.ZERO, min(valor, tab.teto_inss - ja_pago))
+    base = max(c.ZERO, min(valor, tab.teto_inss - ja_valor))
     inss = c.r2(base * ALIQUOTA_INSS_SOCIO / 100)
-    return inss, c.calcular_irrf(valor, inss, 0, tab).valor
+    irrf = c.calcular_irrf(ja_valor + valor, ja_inss + inss, 0, tab).valor - ja_irrf
+    return inss, max(c.ZERO, irrf)
 
 
 def _descontos_livres(d: Demonstrativo, lancamentos, onde: str) -> None:

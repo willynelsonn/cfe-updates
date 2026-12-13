@@ -237,6 +237,9 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
         # shortcut: o S-2230 de doença, acidente e maternidade ainda não é gerado; conferir o leiaute antes.
         raise ErroESocial("Folha com afastamento: o sistema ainda não envia o afastamento (S-2230) ao eSocial, "
                           "por isso o fechamento desta folha fica travado aqui.")
+    if settings.FOLHA_RPA and competencia.autonomos.exists():
+        raise ErroESocial("Folha com pagamento a autônomo (RPA): o sistema ainda não envia o S-1200 do autônomo, "
+                          "por isso o fechamento desta folha fica travado aqui.")
     if competencia.holerites.filter(funcionario__categoria__in=("723", "901")).exists():
         raise ErroESocial("Folha com sócio ou estagiário: " + SOCIO_SEM_ESOCIAL)
     if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():

@@ -115,7 +115,7 @@ class AfastamentoTests(TestCase):
     def test_esocial_trava_folha_com_afastamento(self):
         Afastamento.objects.create(funcionario=self.f, motivo="03", inicio=date(2026, 10, 1))
         comp, _ = self._folha(2026, 10)
-        with self.assertRaises(ErroESocial):
+        with self.assertRaisesMessage(ErroESocial, "afastamento"):
             fechar_competencia(comp)
 
     def test_tela_so_aparece_ligada(self):
