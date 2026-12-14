@@ -88,7 +88,9 @@
       <p class="dica">Modelos já preenchidos com os dados da pessoa. Revise o texto antes de usar.</p>
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'declaracao-dependentes' %}">Declaração de dependentes</a>
-        {% if not f.fora_da_clt %}<a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
+        {% if not f.fora_da_clt %}<a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'contrato-experiencia' %}">Contrato de experiência</a>
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'contrato-trabalho' %}">Contrato de trabalho</a>
+        <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'termo-vale-transporte' %}">Termo do vale-transporte</a>
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'aviso-previo' %}">Aviso prévio</a>
         <a class="btn pequeno" target="_blank" href="{% url 'pessoal:documento' f.pk 'carta-dispensa' %}">Comunicação de desligamento</a>{% endif %}
       </p>

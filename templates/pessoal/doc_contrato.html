@@ -1,0 +1,47 @@
+{% extends "pessoal/doc_base.html" %}
+{% load ui %}
+{% block texto %}
+{% with exp=experiencia %}
+<p>Pelo presente instrumento, de um lado <strong>{{ empresa.razao_social }}</strong>, inscrita no CNPJ sob o nº {{ empresa.nr_insc_formatado }},
+com sede em ____________________________________________, {{ empresa.municipio|default:"____________" }}/{{ empresa.uf|default:"__" }},
+doravante EMPREGADOR, e de outro <strong>{{ f.nome }}</strong>, CPF {{ f.cpf_formatado }}, nascido(a) em {{ f.data_nascimento|date:"d/m/Y" }},
+residente em {{ f.logradouro }}, {{ f.numero }}{% if f.complemento %} {{ f.complemento }}{% endif %}{% if f.bairro %}, {{ f.bairro }}{% endif %}, CEP {{ f.cep }}, {{ f.uf }},
+doravante EMPREGADO(A), fica ajustado o presente contrato de trabalho{% if exp %} a título de experiência{% else %} por prazo indeterminado{% endif %}, nas condições abaixo.</p>
+
+<p><strong>1. Função.</strong> O(A) EMPREGADO(A) exercerá a função de <strong>{{ f.cargo.nome }}</strong> (CBO {{ f.cargo.cbo }}), a partir de
+<strong>{{ f.data_admissao|date:"d/m/Y" }}</strong>, e se compromete a executar também outras tarefas compatíveis com a sua condição pessoal.</p>
+
+<p><strong>2. Salário.</strong> O salário será de <strong>{{ f.salario|moeda }}</strong> por mês, pago até o {{ empresa.dia_pagamento }}º dia útil do mês seguinte ao trabalhado
+(art. 459, § 1º, da CLT), com os descontos previstos em lei.</p>
+
+<p><strong>3. Jornada.</strong> A jornada será de {{ f.horas_semanais|floatformat }} horas semanais ({{ f.descricao_jornada }}).
+As horas extras, quando houver, serão pagas ou compensadas na forma da lei.</p>
+
+{% if exp %}
+<p><strong>4. Prazo de experiência.</strong> Este contrato vale por
+{% if dias_experiencia %}<strong>{{ dias_experiencia }} dias</strong>, de {{ f.data_admissao|date:"d/m/Y" }} a <strong>{{ f.data_termino|date:"d/m/Y" }}</strong>{% else %}_____ dias, de {{ f.data_admissao|date:"d/m/Y" }} a ____/____/________{% endif %},
+como contrato de experiência (art. 443, § 2º, "c", da CLT). Poderá ser prorrogado uma única vez, desde que a soma dos dois períodos não passe de 90 dias
+(art. 445, parágrafo único, e art. 451 da CLT). Se o(a) EMPREGADO(A) continuar trabalhando depois do prazo, o contrato passa a valer por prazo indeterminado.</p>
+<p><strong>5. Término antes do prazo.</strong> Se uma das partes encerrar o contrato antes do prazo, sem justa causa, aplicam-se os arts. 479 e 480 da CLT.</p>
+{% endif %}
+
+<p><strong>{% if exp %}6{% else %}4{% endif %}. Descontos por dano.</strong> Em caso de dano causado pelo(a) EMPREGADO(A), o desconto do valor correspondente é
+autorizado neste ato, tanto no caso de dolo quanto no de culpa (art. 462, § 1º, da CLT).</p>
+
+<p><strong>{% if exp %}7{% else %}5{% endif %}. Normas da empresa.</strong> O(A) EMPREGADO(A) se compromete a cumprir as normas internas do EMPREGADOR e as ordens
+relacionadas ao trabalho.</p>
+
+<p>E, por estarem de acordo, as partes assinam este contrato em duas vias de igual teor, na presença de duas testemunhas.</p>
+{% endwith %}
+{% endblock %}
+{% block assinaturas %}
+<p style="margin-top:50px">_______________________________ Empregador &nbsp;&nbsp;&nbsp; _______________________________ {{ f.nome }}</p>
+<p style="margin-top:40px">Testemunha: ___________________________ CPF __________ &nbsp;&nbsp; Testemunha: ___________________________ CPF __________</p>
+{% if experiencia %}
+<div style="margin-top:40px;border-top:1px dashed #999;padding-top:16px">
+  <p><strong>Prorrogação.</strong> As partes prorrogam este contrato de experiência por mais _____ dias, até ____/____/________, sem que a soma passe de 90 dias.</p>
+  <p>{{ empresa.municipio|default:"________________" }}, ____/____/________.</p>
+  <p style="margin-top:40px">_______________________________ Empregador &nbsp;&nbsp;&nbsp; _______________________________ {{ f.nome }}</p>
+</div>
+{% endif %}
+{% endblock %}

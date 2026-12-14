@@ -189,3 +189,36 @@ class EdicaoVaiAoESocialTest(TestCase):
         r = self.client.post(self.url, self.dados(salario="3300.00", alteracao_em="2025-02-28"))
         self.assertEqual(r.status_code, 200)
         self.assertIn("alteracao_em", r.context["form"].errors)
+
+
+class ContratoDeTrabalhoTest(TestCase):
+    def setUp(self):
+        from datetime import date
+        self.emp = fabrica.empresa()
+        self.f = fabrica.funcionario(self.emp)
+        self.f.data_admissao, self.f.tipo_contrato, self.f.data_termino = date(2026, 12, 15), 2, date(2027, 1, 28)
+        self.f.save()
+        self.client.force_login(get_user_model().objects.create_user("escritorio", password="x", is_staff=True))
+        sessao = self.client.session
+        sessao["empresa_id"] = self.emp.pk
+        sessao.save()
+
+    def abrir(self, doc):
+        return self.client.get(reverse("pessoal:documento", args=[self.f.pk, doc])).content.decode()
+
+    def test_experiencia_traz_prazo_e_prorrogacao(self):
+        html = self.abrir("contrato-experiencia")
+        self.assertIn("45 dias", html)
+        self.assertIn("28/01/2027", html)
+        self.assertIn("Prorrogação", html)
+        self.assertIn(self.f.cargo.cbo, html)
+
+    def test_prazo_indeterminado_sem_clausula_de_experiencia(self):
+        html = self.abrir("contrato-trabalho")
+        self.assertIn("por prazo indeterminado", html)
+        self.assertNotIn("Prorrogação", html)
+
+    def test_cliente_nao_abre(self):
+        self.client.force_login(get_user_model().objects.create_user("cliente", password="x"))
+        resp = self.client.get(reverse("pessoal:documento", args=[self.f.pk, "contrato-trabalho"]))
+        self.assertNotEqual(resp.status_code, 200)

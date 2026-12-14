@@ -336,6 +336,8 @@ class ImportarView(EscritorioMixin, View):
 
 
 DOCUMENTOS = {
+    "contrato-experiencia": ("Contrato de experiência", "pessoal/doc_contrato.html"),
+    "contrato-trabalho": ("Contrato de trabalho", "pessoal/doc_contrato.html"),
     "declaracao-dependentes": ("Declaração de dependentes", "pessoal/doc_dependentes.html"),
     "termo-vale-transporte": ("Termo de opção do vale-transporte", "pessoal/doc_vale_transporte.html"),
     "aviso-previo": ("Aviso prévio", "pessoal/doc_aviso_previo.html"),
@@ -352,7 +354,10 @@ def documento(request, pk, doc):
         raise Http404
     f = get_object_or_404(Funcionario.objects.select_related("cargo", "empresa"), pk=pk, empresa=request.empresa)
     titulo, modelo = DOCUMENTOS[doc]
+    # O prazo só sai preenchido quando o cadastro já é de prazo determinado com término (conta o 1º dia).
+    dias = (f.data_termino - f.data_admissao).days + 1 if f.tipo_contrato == 2 and f.data_termino else None
     return render(request, modelo, {
+        "experiencia": doc == "contrato-experiencia", "dias_experiencia": dias,
         "f": f, "empresa": f.empresa, "titulo": titulo, "hoje": timezone.localdate(),
         "dependentes": f.dependentes.order_by("nome"),
         "r": f.rescisoes.exclude(status="cancelada").order_by("-criada_em").first(),
