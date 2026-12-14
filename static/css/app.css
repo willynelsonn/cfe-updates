@@ -602,7 +602,7 @@ body:has(.guia-balao.solto) { padding-bottom: 260px; }
   font: inherit; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-lg); transition: transform .15s ease; }
 .guia-ajuda:hover { transform: translateY(-2px); }
 .guia-ajuda .bola { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #f59e0b); color: #fff; font-size: 14px; }
-.guia-ajuda[hidden], body.guia-ativo .guia-painel { display: none; }
+.guia-ajuda[hidden], body.guia-ativo .guia-painel, body:has(.folha-movel.aberta) .guia-ajuda { display: none; }
 .guia-painel { position: fixed; z-index: 61; right: 18px; bottom: calc(72px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 24px));
   max-height: min(70vh, 560px); overflow: auto; padding: 14px; background: var(--surface); color: var(--text);
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); animation: guia-entra .22s ease; }
@@ -637,6 +637,9 @@ body:has(.guia-balao.solto) { padding-bottom: 260px; }
 .ajuda-cartao details summary { cursor: pointer; color: var(--muted); font-size: 13.5px; }
 .ajuda-cartao ol { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
 .ajuda-cartao .btn { align-self: flex-start; margin-top: auto; }
+@media print {
+  .guia-ajuda, .guia-painel, .guia-foco, .guia-mao, .guia-balao, .guia-pronto, [data-guia-oferta] { display: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .guia-foco, .guia-mao, .guia-barra span { transition: none; }
   .guia-foco::after, .guia-onda, .guia-balao, .guia-painel, .guia-pronto { animation: none; }

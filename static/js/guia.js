@@ -189,6 +189,8 @@
   }
 
   document.querySelectorAll("[data-guia-comecar]").forEach(function (b) {
+    // Tarefa que esta pessoa ainda não tem (empresa em análise): some o convite, em vez de um botão mudo.
+    if (!achar(b.dataset.guiaComecar)) { (b.closest(".ajuda-destaque") || b).hidden = true; return; }
     b.addEventListener("click", function () { comecar(b.dataset.guiaComecar); });
   });
   document.addEventListener("keydown", function (ev) {
@@ -219,7 +221,7 @@
   var oferta = document.querySelector("[data-guia-oferta]");
   if (oferta) {
     var ja; try { ja = localStorage.getItem("guia-oferecido"); } catch (e) { ja = "1"; }
-    if (!ja && !ler()) oferta.hidden = false;
+    if (!ja && !ler() && achar("passeio")) oferta.hidden = false;
     oferta.querySelector("[data-guia-dispensar]").addEventListener("click", function () { visto(); oferta.hidden = true; });
     oferta.querySelectorAll("a, [data-guia-comecar]").forEach(function (el) {
       el.addEventListener("click", function () { visto(); oferta.hidden = true; });
