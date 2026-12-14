@@ -87,6 +87,11 @@ class Empresa(models.Model):
     inicio_esocial = models.CharField(
         "início de validade no eSocial (AAAA-MM)", max_length=7, default="2026-01"
     )
+    logradouro = models.CharField("endereço (rua, avenida)", max_length=100, blank=True)
+    numero = models.CharField("número", max_length=10, blank=True)
+    complemento = models.CharField(max_length=30, blank=True)
+    bairro = models.CharField(max_length=90, blank=True)
+    cep = models.CharField("CEP", max_length=9, blank=True)
     municipio = models.CharField(max_length=60, blank=True)
     uf = models.CharField("UF", max_length=2, blank=True)
     dia_pagamento = models.PositiveSmallIntegerField(
@@ -153,8 +158,24 @@ class Empresa(models.Model):
         self.nr_insc = normalizar_cnpj(self.nr_insc) if self.tp_insc == 1 else so_digitos(self.nr_insc)
         self.cnpj_sindicato = normalizar_cnpj(self.cnpj_sindicato)
         self.transmissor_cnpj = normalizar_cnpj(self.transmissor_cnpj)
+        self.cep = so_digitos(self.cep)
         self.cnae = so_digitos(self.cnae)
         super().save(*args, **kwargs)
+
+    @property
+    def endereco(self) -> str:
+        """Endereço em uma linha para os documentos; vazio quando a rua não foi preenchida."""
+        if not self.logradouro:
+            return ""
+        partes = [f"{self.logradouro}, {self.numero or 's/n'}" + (f" {self.complemento}" if self.complemento else "")]
+        if self.bairro:
+            partes.append(self.bairro)
+        cidade = "/".join(p for p in (self.municipio, self.uf) if p)
+        if cidade:
+            partes.append(cidade)
+        if self.cep:
+            partes.append(f"CEP {self.cep[:5]}-{self.cep[5:]}" if len(self.cep) == 8 else f"CEP {self.cep}")
+        return ", ".join(partes)
 
     @property
     def nr_insc_formatado(self):

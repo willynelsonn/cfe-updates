@@ -218,6 +218,13 @@ class ContratoDeTrabalhoTest(TestCase):
         self.assertIn("por prazo indeterminado", html)
         self.assertNotIn("Prorrogação", html)
 
+    def test_endereco_da_empresa_no_contrato(self):
+        self.assertIn("com sede em ____", self.abrir("contrato-trabalho"))
+        self.emp.logradouro, self.emp.numero, self.emp.bairro, self.emp.cep = "Rua das Flores", "10", "Centro", "78005-000"
+        self.emp.municipio, self.emp.uf = "Cuiabá", "MT"
+        self.emp.save()
+        self.assertIn("com sede em Rua das Flores, 10, Centro, Cuiabá/MT, CEP 78005-000", self.abrir("contrato-trabalho"))
+
     def test_cliente_nao_abre(self):
         self.client.force_login(get_user_model().objects.create_user("cliente", password="x"))
         resp = self.client.get(reverse("pessoal:documento", args=[self.f.pk, "contrato-trabalho"]))

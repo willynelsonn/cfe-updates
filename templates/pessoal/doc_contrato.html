@@ -3,7 +3,7 @@
 {% block texto %}
 {% with exp=experiencia %}
 <p>Pelo presente instrumento, de um lado <strong>{{ empresa.razao_social }}</strong>, inscrita no CNPJ sob o nº {{ empresa.nr_insc_formatado }},
-com sede em ____________________________________________, {{ empresa.municipio|default:"____________" }}/{{ empresa.uf|default:"__" }},
+com sede em {% if empresa.endereco %}{{ empresa.endereco }}{% else %}____________________________________________, {{ empresa.municipio|default:"____________" }}/{{ empresa.uf|default:"__" }}{% endif %},
 doravante EMPREGADOR, e de outro <strong>{{ f.nome }}</strong>, CPF {{ f.cpf_formatado }}, nascido(a) em {{ f.data_nascimento|date:"d/m/Y" }},
 residente em {{ f.logradouro }}, {{ f.numero }}{% if f.complemento %} {{ f.complemento }}{% endif %}{% if f.bairro %}, {{ f.bairro }}{% endif %}, CEP {{ f.cep }}, {{ f.uf }},
 doravante EMPREGADO(A), fica ajustado o presente contrato de trabalho{% if exp %} a título de experiência{% else %} por prazo indeterminado{% endif %}, nas condições abaixo.</p>
