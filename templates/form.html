@@ -5,6 +5,10 @@
 {% if explicacao %}<div class="explica">{{ explicacao }}</div>{% endif %}
 {% if aviso %}<div class="msg warning"><div>{{ aviso }}</div></div>{% endif %}
 {% if pedido %}{% include "portal/_pedido_resumo.html" %}{% endif %}
+{% if busca_cnpj %}<form method="get" class="card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:16px">
+  <div class="campo" style="flex:1;min-width:220px;margin:0"><label for="busca-cnpj">CNPJ</label><input id="busca-cnpj" name="cnpj" inputmode="numeric" value="{{ request.GET.cnpj }}" placeholder="00.000.000/0000-00"></div>
+  <button class="btn" type="submit" data-ocupado="Buscando">Buscar na Receita</button>
+</form>{% endif %}
 <form method="post" class="card" {% if multipart or form.is_multipart %}enctype="multipart/form-data"{% endif %}>
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="erros">{{ form.non_field_errors }}</div>{% endif %}

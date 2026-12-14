@@ -132,9 +132,12 @@ class ConsultaCnpjTests(TestCase):
     def test_mapeia_a_brasilapi_e_qualquer_falha_vira_none(self, get):
         get.return_value = Mock(status_code=200, json=lambda: {
             "razao_social": "DOCES DA ANA LTDA", "nome_fantasia": "", "cnae_fiscal": 1091102,
-            "municipio": "CUIABA", "uf": "MT"})
+            "municipio": "CUIABA", "uf": "MT", "descricao_tipo_de_logradouro": "RUA", "logradouro": "DAS FLORES",
+            "numero": "10", "complemento": "", "bairro": "CENTRO", "cep": "78005000"})
         self.assertEqual(consultar_cnpj(CNPJ), {"razao_social": "DOCES DA ANA LTDA", "nome_fantasia": "",
-                                                "cnae": "1091102", "municipio": "CUIABA", "uf": "MT"})
+                                                "cnae": "1091102", "municipio": "CUIABA", "uf": "MT",
+                                                "logradouro": "RUA DAS FLORES", "numero": "10", "complemento": "",
+                                                "bairro": "CENTRO", "cep": "78005000"})
         self.assertIn("/12345678000195", get.call_args.args[0])
         self.assertEqual(get.call_args.kwargs["timeout"], 5)
 

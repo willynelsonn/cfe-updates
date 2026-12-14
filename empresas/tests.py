@@ -246,3 +246,27 @@ class EscolherEmpresaAoEntrarTest(TestCase):
 
     def test_dona_nao_vai_para_a_lista(self):
         self.assertNotEqual(self.entrar("dona")["Location"], reverse("empresas:lista"))
+
+
+class BuscarNaReceitaTest(TestCase):
+    """Nova empresa com ?cnpj= preenche os campos com a consulta; o CNPJ não sai sem ser válido."""
+
+    DADOS = {"razao_social": "DOCES DA ANA LTDA", "nome_fantasia": "", "cnae": "1091102", "municipio": "CUIABA",
+             "uf": "MT", "logradouro": "RUA DAS FLORES", "numero": "10", "complemento": "", "bairro": "CENTRO",
+             "cep": "78005000"}
+
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user("escritorio", password="x", is_staff=True))
+
+    def test_preenche_com_a_receita(self):
+        with patch("empresas.views.consultar_cnpj", return_value=self.DADOS) as consulta:
+            resp = self.client.get(reverse("empresas:nova"), {"cnpj": "11.222.333/0001-81"})
+        consulta.assert_called_once_with("11222333000181")
+        self.assertContains(resp, 'value="DOCES DA ANA LTDA"')
+        self.assertContains(resp, 'value="RUA DAS FLORES"')
+
+    def test_cnpj_invalido_nao_consulta(self):
+        with patch("empresas.views.consultar_cnpj") as consulta:
+            resp = self.client.get(reverse("empresas:nova"), {"cnpj": "11.111.111/1111-11"})
+        consulta.assert_not_called()
+        self.assertContains(resp, "CNPJ inválido")

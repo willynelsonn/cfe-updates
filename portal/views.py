@@ -50,7 +50,9 @@ def _criar_cadastro(d: dict, cnpj: dict) -> User:
         empresa = Empresa.objects.create(
             razao_social=cnpj.get("razao_social") or d["razao_social"].strip(),
             nome_fantasia=cnpj.get("nome_fantasia", ""), nr_insc=d["cnpj"], cnae=cnpj.get("cnae", ""),
-            municipio=cnpj.get("municipio", ""), uf=cnpj.get("uf", ""), funcionarios_informados=d["funcionarios"],
+            municipio=cnpj.get("municipio", ""), uf=cnpj.get("uf", ""),
+            **{c: cnpj.get(c, "") for c in ("logradouro", "numero", "complemento", "bairro", "cep")},
+            funcionarios_informados=d["funcionarios"],
             situacao="em_analise", ativa=False, envio_automatico=False,
         )
         Acesso.objects.create(usuario=usuario, empresa=empresa, termos_versao=TERMOS_VERSAO,

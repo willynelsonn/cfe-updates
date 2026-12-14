@@ -21,8 +21,10 @@ from config.seguranca import destino_seguro, email_ligado
 from folha.models import criar_rubricas_padrao
 
 from .acesso import eh_escritorio, empresas_completas
+from .consulta_cnpj import consultar_cnpj
 from .forms import CertificadoForm, EmpresaForm, ValidarEmpresaForm
 from .models import Convite, Empresa
+from .validators import cnpj_valido, normalizar_cnpj
 
 logger = logging.getLogger(__name__)
 
@@ -41,8 +43,24 @@ class EmpresaCreateView(SoEscritorioMixin, CreateView):
     model = Empresa
     form_class = EmpresaForm
     template_name = "form.html"
-    extra_context = {"titulo": "Nova empresa"}
+    extra_context = {"titulo": "Nova empresa", "busca_cnpj": True}
     success_url = reverse_lazy("empresas:lista")
+
+    def get_initial(self):
+        """Com ?cnpj=, preenche o formulário com os dados abertos da Receita (BrasilAPI)."""
+        cnpj = self.request.GET.get("cnpj", "").strip()
+        if not cnpj or self.request.method != "GET":
+            return super().get_initial()
+        cnpj = normalizar_cnpj(cnpj)
+        if not cnpj_valido(cnpj):
+            messages.error(self.request, "CNPJ inválido. Confira os números.")
+            return super().get_initial()
+        dados = consultar_cnpj(cnpj)
+        if not dados:
+            messages.warning(self.request, "Não achamos o CNPJ na Receita agora. Preencha à mão.")
+            return {"nr_insc": cnpj}
+        messages.success(self.request, "Dados da Receita preenchidos. Confira e complete o resto.")
+        return {"nr_insc": cnpj, **dados}
 
     def form_valid(self, form):
         resp = super().form_valid(form)

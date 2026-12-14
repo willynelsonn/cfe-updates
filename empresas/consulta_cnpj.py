@@ -20,6 +20,11 @@ def consultar_cnpj(cnpj: str) -> dict | None:
             "cnae": cnae.zfill(7) if cnae else "",
             "municipio": (d.get("municipio") or "")[:60],
             "uf": (d.get("uf") or "")[:2],
+            "logradouro": f"{d.get('descricao_tipo_de_logradouro') or ''} {d.get('logradouro') or ''}".strip()[:100],
+            "numero": str(d.get("numero") or "")[:10],
+            "complemento": (d.get("complemento") or "")[:30],
+            "bairro": (d.get("bairro") or "")[:90],
+            "cep": "".join(c for c in str(d.get("cep") or "") if c.isdigit())[:8],
         }
     except Exception:  # fora do ar, resposta estranha, sem internet: a dona digita
         return None
