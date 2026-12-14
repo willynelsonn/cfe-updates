@@ -7,10 +7,12 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
 
 @override_settings(LOGIN_TENTATIVAS_MAX=3, LOGIN_BLOQUEIO_MINUTOS=15)
@@ -215,3 +217,29 @@ class NuvemTests(TestCase):
         st.delete(nome)
         self.assertFalse(st.exists(nome))
         self.assertEqual(ArquivoPrivado.objects.count(), 1)
+
+
+class EscolherEmpresaAoEntrarTest(TestCase):
+    """O escritório entra e cai na lista de empresas; a dona vai direto ao que é dela."""
+
+    def setUp(self):
+        from folha.tests import fabrica
+        self.emp = fabrica.empresa()
+        get_user_model().objects.create_user("escritorio", password="Senha-Teste-1", is_staff=True)
+        get_user_model().objects.create_user("dona", password="Senha-Teste-1")
+
+    def entrar(self, nome, url="/entrar/"):
+        return self.client.post(url, {"username": nome, "password": "Senha-Teste-1"})
+
+    def test_escritorio_cai_na_lista_e_ve_escritorio_no_menu_da_conta(self):
+        self.assertRedirects(self.entrar("escritorio"), reverse("empresas:lista"))
+        self.client.post(reverse("empresas:selecionar", args=[self.emp.pk]))
+        self.assertContains(self.client.get(reverse("empresas:lista")), "Aberta agora")
+        self.assertContains(self.client.get("/"), "Escritório")
+
+    def test_link_com_next_continua_valendo(self):
+        self.assertRedirects(self.entrar("escritorio", "/entrar/?next=/funcionarios/"), "/funcionarios/",
+                             fetch_redirect_response=False)
+
+    def test_dona_nao_vai_para_a_lista(self):
+        self.assertNotEqual(self.entrar("dona")["Location"], reverse("empresas:lista"))

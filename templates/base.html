@@ -92,7 +92,7 @@
           <button class="avatar" type="button" style="border:0;cursor:pointer" aria-label="Conta" aria-expanded="false" aria-controls="pop-conta" data-alternar="pop-conta">{{ user.get_full_name|default:user.username|iniciais }}</button>
           <div class="popover" id="pop-conta" style="width:280px">
             <b>{{ user.get_full_name|default:user.username }}</b>
-            <div class="dica" style="margin-bottom:12px">{{ empresa_ativa|default:"" }}</div>
+            <div class="dica" style="margin-bottom:12px">{% if escritorio %}Escritório{% else %}{{ empresa_ativa|default:"" }}{% endif %}</div>
             {% include "_preferencias.html" %}
             <a class="btn pequeno" href="{% url 'alterar_senha' %}" style="margin-bottom:8px">{% icone "escudo" "sm" %} Alterar senha</a>
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn pequeno" type="submit">{% icone "sair" "sm" %} Sair</button></form>

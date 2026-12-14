@@ -48,6 +48,7 @@ class EmpresaCreateView(SoEscritorioMixin, CreateView):
         resp = super().form_valid(form)
         criar_rubricas_padrao(self.object)
         self.request.session["empresa_id"] = self.object.pk
+        self.request.session["empresa_escolhida"] = True
         messages.success(self.request, "Empresa cadastrada. Agora envie o certificado digital e os eventos iniciais.")
         return resp
 
@@ -76,6 +77,7 @@ def selecionar(request, pk):
     permitidas = Empresa.objects.filter(ativa=True) if eh_escritorio(request.user) else empresas_completas(request.user)
     empresa = get_object_or_404(permitidas, pk=pk)
     request.session["empresa_id"] = empresa.pk
+    request.session["empresa_escolhida"] = True
     return redirect(destino_seguro(request, "dashboard"))
 
 

@@ -1,5 +1,6 @@
 """Entrada no site: bloqueio após tentativas erradas e recuperação de senha por e-mail."""
 
+from django.urls import reverse
 from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
@@ -69,6 +70,13 @@ class LoginView(auth_views.LoginView):
     def form_valid(self, form):
         cache.delete_many(_chaves(self.request, form.data.get("username", "")))
         return super().form_valid(form)
+
+    def get_success_url(self):
+        # O escritório começa escolhendo a empresa, como no Domínio; um link com ?next= continua valendo.
+        destino = self.get_redirect_url()
+        if self.request.method == "POST" and self.request.user.is_staff and destino in ("", "/"):
+            return reverse("empresas:lista")
+        return destino or super().get_success_url()
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(email_ligado=email_ligado(), **kwargs)
