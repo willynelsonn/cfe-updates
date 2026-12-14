@@ -152,26 +152,82 @@ HOLERITES_DA_DONA = ("holerites", "Ver os holerites", "Das folhas que o escritó
 ])
 
 
+def _ver(href, texto):
+    """Passo do passeio: acende o item do menu e explica; segue pelo Próximo."""
+    return (".", f'nav a[href="{href}"]', texto + " Clique em Próximo para seguir.")
+
+
+def _passeio_sistema(escritorio):
+    pedidos = ("/pedidos/", "Em Pedidos chegam os pedidos das clientes.") if escritorio else \
+        ("/cliente/pedidos/", "Em Escritório você fala com a gente: contratação, saída, férias, documento ou dúvida.")
+    return ("passeio", "Passeio pelo sistema", "Um minuto para conhecer o menu.", [
+        _ver("/", "O Painel é o seu início: o que vence, o que falta e os avisos do mês."),
+        _ver(*pedidos),
+        _ver("/folha/", "Em Folha você abre o mês, lança horas e faltas, calcula e imprime os holerites."),
+        _ver("/funcionarios/", "Em Pessoas fica o cadastro de cada funcionário; é aqui que se admite alguém."),
+        _ver("/folha/ferias/", "Em Férias você programa e imprime o recibo e o aviso."),
+        _ver("/folha/rescisoes/", "Em Rescisões você calcula a saída de alguém."),
+        (".", '[data-guia-ajuda]', "Ficou com dúvida em qualquer tela? Clique em Ajuda: o site mostra o passo a passo ali mesmo."),
+    ])
+
+
+PASSEIO_PORTAL = ("passeio", "Passeio pelo portal", "Um minuto para conhecer o menu.", [
+    _ver("/cliente/", "O Início mostra a situação da sua empresa e os avisos do escritório."),
+    _ver("/cliente/pedidos/", "Em Pedidos você fala com a gente: contratação, saída, férias, documento ou dúvida."),
+    _ver("/cliente/holerites/", "Em Holerites ficam os holerites das folhas que o escritório já fechou."),
+    (".", '[data-guia-ajuda]', "Ficou com dúvida em qualquer tela? Clique em Ajuda: o site mostra o passo a passo ali mesmo."),
+])
+
+SENHA = ("senha", "Trocar a minha senha", "Para entrar com uma senha nova.", [
+    (".", '[aria-controls="pop-conta"]', "Clique no círculo com as suas iniciais, no alto da tela."),
+    (".", '#pop-conta a[href="/conta/senha/"]', "Clique em Alterar senha."),
+    _preencher(r"^/conta/senha/$", "Digite a senha atual e a nova duas vezes."),
+    (r"^/conta/senha/$", SALVAR, "Clique em Salvar."),
+])
+
+# Como a Central de ajuda agrupa e desenha cada tarefa ("" = fora da grade, como o passeio).
+GRUPOS = {"passeio": "", "pedido": "Falar com o escritório", "holerites": "Falar com o escritório",
+          "pedidos": "Escritório", "empresa": "Escritório", "certificado": "Escritório", "convite": "Escritório",
+          "liberar": "Escritório", "folha": "Todo mês", "holerite": "Todo mês", "admitir": "Quando acontecer",
+          "ferias": "Quando acontecer", "rescisao": "Quando acontecer", "cargo": "Cadastros e conta",
+          "jornada": "Cadastros e conta", "convencao": "Cadastros e conta", "senha": "Cadastros e conta"}
+ICONES = {"pedido": "recibo", "holerites": "imprimir", "pedidos": "recibo", "empresa": "predio", "certificado": "escudo",
+          "convite": "enviar", "liberar": "engrenagem", "folha": "folha", "holerite": "imprimir", "admitir": "pessoas",
+          "ferias": "ferias", "rescisao": "saida", "cargo": "maleta", "jornada": "relogio", "convencao": "lista",
+          "senha": "escudo", "passeio": "info"}
+ORDEM = ["", "Falar com o escritório", "Todo mês", "Quando acontecer", "Escritório", "Cadastros e conta"]
+
+
+def _rotina(ident):
+    return next(g for g in ROTINA + ESCRITORIO if g[0] == ident)
+
+
 def _montar(request):
     user = request.user
     if eh_escritorio(user):
-        return ESCRITORIO + [ADMITIR, _folha(True), HOLERITE] + ROTINA
+        return [_passeio_sistema(True)] + ESCRITORIO + [ADMITIR, _folha(True), HOLERITE] + ROTINA + [SENHA]
     lista = []
     empresa = getattr(request, "empresa", None)
-    if usa_sistema(empresa):
-        lista = [ADMITIR, _folha(empresa.cliente_envia), HOLERITE]
+    sistema = usa_sistema(empresa)
+    if sistema:
+        lista = [ADMITIR, _folha(empresa.cliente_envia), HOLERITE, _rotina("ferias"), _rotina("rescisao"),
+                 _rotina("cargo"), SENHA]
     if empresas_do_usuario(user).filter(situacao="ativa").exists():
         lista = [PEDIDO, HOLERITES_DA_DONA] + lista
+    if lista:
+        lista = [_passeio_sistema(False) if sistema else PASSEIO_PORTAL] + lista
     return lista
 
 
 def para(request):
-    """Os guias de quem está logado, no formato que o guia.js lê."""
-    return [
-        {"id": ident, "titulo": titulo, "resumo": resumo,
+    """Os guias de quem está logado, no formato que o guia.js lê (agrupados para a Central de ajuda)."""
+    guias = [
+        {"id": ident, "titulo": titulo, "resumo": resumo, "grupo": GRUPOS.get(ident, "Outras tarefas"),
+         "icone": ICONES.get(ident, "info"),
          "passos": [{"pagina": p, "alvo": a, "texto": t} for p, a, t in passos]}
         for ident, titulo, resumo, passos in _montar(request)
     ]
+    return sorted(guias, key=lambda g: ORDEM.index(g["grupo"]) if g["grupo"] in ORDEM else len(ORDEM))
 
 
 def contexto(request):

@@ -554,14 +554,91 @@ a.pedido-item:hover { border-color: var(--accent); }
 .oque summary { cursor: pointer; color: var(--accent); font-weight: 600; width: fit-content; padding: 4px 0; }
 .oque p { margin: 6px 0 0; }
 
-/* Como usar: destaque e balão do passo a passo (static/js/guia.js) */
+/* Como usar: guia ao vivo (static/js/guia.js) */
 .guia-foco { position: fixed; z-index: 100; pointer-events: none; border-radius: 14px;
-  box-shadow: 0 0 0 3px #f59e0b, 0 0 0 9999px rgba(0, 0, 0, .55); }
-.guia-balao { position: fixed; z-index: 101; width: min(320px, calc(100vw - 16px)); padding: 14px 16px; background: var(--surface);
-  color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
-.guia-balao.solto { right: 8px; bottom: 8px; border: 2px solid #f59e0b; }
+  box-shadow: 0 0 0 3px var(--accent, #f59e0b), 0 0 0 9999px rgba(10, 10, 12, .58);
+  transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
+.guia-foco::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid var(--accent, #f59e0b);
+  animation: guia-pulso 1.6s ease-out infinite; }
+@keyframes guia-pulso { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.18); } }
+.guia-mao { position: fixed; z-index: 102; width: 34px; height: 34px; margin: -4px 0 0 -12px; pointer-events: none;
+  transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1); }
+.guia-mao svg { width: 100%; height: 100%; fill: #fff; stroke: #17171a; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); animation: guia-toque 2.4s cubic-bezier(.4,0,.2,1) infinite; transform-origin: 12px 4px; }
+.guia-onda { position: absolute; left: 12px; top: 4px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #f59e0b) 45%, transparent); opacity: 0; animation: guia-onda 2.4s ease-out infinite; }
+@keyframes guia-toque {
+  0% { opacity: 0; transform: translate(60px, 70px); } 15% { opacity: 1; }
+  45% { transform: translate(0, 0) scale(1); } 52% { transform: translate(0, 0) scale(.82); } 60% { transform: translate(0, 0) scale(1); }
+  85% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(0, 0); } }
+@keyframes guia-onda { 0%, 50% { opacity: 0; transform: scale(.2); } 54% { opacity: 1; } 78%, 100% { opacity: 0; transform: scale(1.8); } }
+.guia-balao { position: fixed; z-index: 103; width: min(340px, calc(100vw - 16px)); padding: 14px 16px 14px; background: var(--surface);
+  color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  animation: guia-entra .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes guia-entra { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.guia-balao::before { content: ""; position: absolute; left: var(--seta-x, 24px); width: 14px; height: 14px; margin-left: -7px;
+  background: var(--surface); border: 1px solid var(--border-strong); transform: rotate(45deg); display: none; }
+.guia-balao.embaixo::before { display: block; top: -8px; border-right: 0; border-bottom: 0; }
+.guia-balao.em-cima::before { display: block; bottom: -8px; border-left: 0; border-top: 0; }
+.guia-balao.solto { right: 12px; bottom: 12px; border: 2px solid var(--accent, #f59e0b); }
+.guia-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guia-contagem { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.guia-fechar { min-width: 32px; padding: 2px 8px; font-size: 18px; line-height: 1; }
+.guia-titulo { display: block; margin-top: 2px; font-size: 15px; }
 .guia-balao p { margin: 6px 0 10px; line-height: 1.45; }
+.guia-barra { height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-bottom: 12px; }
+.guia-barra span { display: block; height: 100%; background: var(--accent, #f59e0b); border-radius: inherit; transition: width .4s ease; }
 .guia-botoes, .guia-tarefa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guia-botoes { justify-content: flex-end; }
 .guia-tarefa { justify-content: space-between; margin-bottom: 10px; }
 .guia-tarefa[hidden] { display: none; }
-body:has(.guia-balao.solto) { padding-bottom: 240px; }
+body:has(.guia-balao.solto) { padding-bottom: 260px; }
+.guia-pronto { position: fixed; z-index: 103; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; border-radius: 999px;
+  background: var(--primary); color: var(--primary-ink); font-weight: 600; box-shadow: var(--shadow-lg); animation: guia-entra .3s ease; }
+
+/* Botão de ajuda fixo e a lista que ele abre */
+.guia-ajuda { position: fixed; z-index: 60; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px 10px 12px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-ink);
+  font: inherit; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-lg); transition: transform .15s ease; }
+.guia-ajuda:hover { transform: translateY(-2px); }
+.guia-ajuda .bola { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #f59e0b); color: #fff; font-size: 14px; }
+.guia-ajuda[hidden], body.guia-ativo .guia-painel { display: none; }
+.guia-painel { position: fixed; z-index: 61; right: 18px; bottom: calc(72px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 24px));
+  max-height: min(70vh, 560px); overflow: auto; padding: 14px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); animation: guia-entra .22s ease; }
+.guia-painel[hidden] { display: none; }
+.guia-painel h2 { font-size: 16px; margin: 0 0 4px; }
+.guia-grupo { display: block; margin: 12px 0 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.guia-item { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.guia-item:hover { border-color: var(--accent, #f59e0b); }
+.guia-item strong { display: block; }
+.guia-painel .rodape { display: block; margin-top: 10px; font-weight: 600; }
+
+/* Central de ajuda (Como usar) */
+.ajuda-busca { display: flex; align-items: center; gap: 10px; margin: 4px 0 18px; padding: 4px 6px 4px 14px; background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: 999px; box-shadow: var(--shadow-sm); }
+.ajuda-busca input { flex: 1; border: 0; background: transparent; font: inherit; font-size: 16px; padding: 10px 0; color: var(--text); outline: none; }
+.ajuda-destaque { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; padding: 20px 22px;
+  border-radius: var(--radius); color: #fff; background: radial-gradient(circle at 15% 20%, var(--accent-light, #fbbf24), var(--accent, #f59e0b) 45%, var(--accent-deep, #b45309)); box-shadow: var(--shadow); }
+.ajuda-destaque h2 { margin: 0 0 4px; font-size: 20px; color: #fff; }
+.ajuda-destaque p { margin: 0; opacity: .92; }
+.ajuda-destaque .btn { background: #fff; color: #17171a; border-color: #fff; }
+.ajuda-destaque .btn.fantasma { background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
+.ajuda-secao h2 { font-size: 15px; margin: 22px 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.ajuda-secao[hidden], .ajuda-cartao[hidden], .ajuda-destaque[hidden] { display: none; }
+.ajuda-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.ajuda-cartao { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-sm); transition: border-color .15s ease, transform .15s ease; }
+.ajuda-cartao:hover { border-color: var(--accent, #f59e0b); transform: translateY(-2px); }
+.ajuda-cartao .cabeca { display: flex; gap: 12px; align-items: flex-start; }
+.ajuda-cartao .icone-caixa { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--accent-soft, #fef3c7); color: var(--accent-ink, #92400e); }
+.ajuda-cartao details summary { cursor: pointer; color: var(--muted); font-size: 13.5px; }
+.ajuda-cartao ol { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.ajuda-cartao .btn { align-self: flex-start; margin-top: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .guia-foco, .guia-mao, .guia-barra span { transition: none; }
+  .guia-foco::after, .guia-onda, .guia-balao, .guia-painel, .guia-pronto { animation: none; }
+  .guia-mao svg { animation: none; }
+}

@@ -1,2 +1,9 @@
 {% load ui %}{% if user.is_authenticated %}{{ tutoriais|json_script:"guias" }}
+<button class="guia-ajuda" type="button" data-guia-ajuda aria-expanded="false" aria-controls="guia-painel" hidden><span class="bola" aria-hidden="true">?</span> Ajuda</button>
+<div class="guia-painel" id="guia-painel" role="dialog" aria-label="Ajuda" hidden>
+  <h2>Como posso ajudar?</h2>
+  <div class="dica">Escolha a tarefa: o site mostra, na própria tela, onde clicar.</div>
+  <div data-guia-lista></div>
+  <a class="rodape" href="{% url 'portal:como_usar' %}">Ver todas as tarefas</a>
+</div>
 <script src="{% estatico 'js/guia.js' %}"></script>{% endif %}

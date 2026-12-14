@@ -1,9 +1,28 @@
-<div class="topo"><div><h1>Como usar</h1><div class="subtitulo">Escolha a tarefa e clique em Me mostre. O site aponta onde clicar; quem preenche e salva é você.</div></div></div>
-{% for g in tutoriais %}
-<div class="card guia-tarefa">
-  <div><strong>{{ g.titulo }}</strong><br><span class="dica">{{ g.resumo }}</span></div>
-  <button class="btn primario pequeno" type="button" data-guia-comecar="{{ g.id }}">Me mostre</button>
+{% load ui %}<div class="topo"><div><h1>Central de ajuda</h1><div class="subtitulo">Escolha a tarefa e clique em Me mostre: o site acende o botão certo e mostra o clique, tela por tela. Quem preenche e salva é você.</div></div></div>
+{% if tutoriais %}
+<div class="ajuda-destaque">
+  <div><h2>Primeira vez por aqui?</h2><p>Faça o passeio de 1 minuto pelo menu e veja onde fica cada coisa.</p></div>
+  <button class="btn" type="button" data-guia-comecar="passeio">Fazer o passeio</button>
 </div>
-{% empty %}
+<label class="ajuda-busca">{% icone "info" %}<span class="sr-only">Buscar tarefa</span><input type="search" placeholder="O que você quer fazer? Ex.: férias, holerite, admitir" data-guia-busca autocomplete="off"></label>
+{% regroup tutoriais by grupo as grupos %}
+{% for grupo in grupos %}{% if grupo.grouper %}
+<section class="ajuda-secao" data-guia-secao>
+  <h2>{{ grupo.grouper }}</h2>
+  <div class="ajuda-grade">
+  {% for g in grupo.list %}
+    <article class="ajuda-cartao" data-guia-cartao>
+      <div class="cabeca"><span class="icone-caixa">{% icone g.icone %}</span>
+        <div><strong>{{ g.titulo }}</strong><br><span class="dica">{{ g.resumo }}</span></div></div>
+      <details><summary>{{ g.passos|length }} passos · ver a lista</summary>
+        <ol>{% for p in g.passos %}<li>{{ p.texto }}</li>{% endfor %}</ol></details>
+      <button class="btn primario pequeno" type="button" data-guia-comecar="{{ g.id }}">Me mostre</button>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}{% endfor %}
+<div class="card" data-guia-nada hidden>Nenhuma tarefa com esse nome. Tente outra palavra ou fale com o escritório em Pedidos.</div>
+{% else %}
 <div class="card">Assim que o escritório liberar a sua empresa, o passo a passo aparece aqui.</div>
-{% endfor %}
+{% endif %}

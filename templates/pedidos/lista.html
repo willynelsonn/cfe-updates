@@ -20,7 +20,7 @@
     <tr>
       <td><strong>{{ p.get_tipo_display }}</strong> <span class="muted">nº {{ p.pk }}</span></td>
       <td>{{ p.empresa.razao_social }}</td>
-      <td>{{ p.funcionario.nome|default:p.respostas.nome|default:"—" }}</td>
+      <td>{% firstof p.funcionario.nome p.respostas.nome "—" %}</td>
       <td><span class="tag {{ p.situacao }}">{{ p.get_situacao_display }}</span></td>
       <td>{{ p.criado_em|date:"d/m/Y H:i" }}</td>
       <td class="acoes"><a class="btn pequeno{% if p.situacao == 'enviado' %} primario{% endif %}" href="{% url 'portal:escritorio_pedido' p.pk %}">Abrir</a></td>

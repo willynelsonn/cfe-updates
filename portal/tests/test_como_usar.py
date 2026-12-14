@@ -26,10 +26,11 @@ class ComoUsarTest(TestCase):
 
     def test_cliente_so_ve_o_que_pode_fazer(self):
         self.client.force_login(dona(self.empresa))
-        self.assertEqual(self.ids(), ["pedido", "holerites"])
+        self.assertEqual(self.ids(), ["passeio", "pedido", "holerites"])
         self.empresa.cliente_completo = True
         self.empresa.save()
-        self.assertEqual(self.ids(), ["pedido", "holerites", "admitir", "folha", "holerite"])
+        self.assertEqual(self.ids(), ["passeio", "pedido", "holerites", "folha", "holerite", "admitir", "ferias",
+                                      "rescisao", "cargo", "senha"])
 
     def test_telas_que_usam_guias_de_imposto_continuam_abrindo(self):
         competencia = Competencia.objects.create(empresa=self.empresa, ano=2026, mes=11, data_pagamento=date(2026, 12, 4))
@@ -43,7 +44,8 @@ class ComoUsarTest(TestCase):
         self.assertIn("/fechar/", str(guias._folha(True)))
 
     def test_expressoes_de_pagina_sao_validas(self):
-        for _, _, _, passos in guias.ESCRITORIO + guias.ROTINA + [guias.ADMITIR, guias.HOLERITE, guias.PEDIDO, guias.HOLERITES_DA_DONA]:
-            self.assertEqual(passos[0][0] if passos[0][1].startswith("nav ") else None, ".")
+        todos = guias.ESCRITORIO + guias.ROTINA + [guias.ADMITIR, guias.HOLERITE, guias.PEDIDO, guias.HOLERITES_DA_DONA]
+        for _, _, _, passos in todos + [guias.SENHA, guias.PASSEIO_PORTAL, guias._passeio_sistema(True)]:
+            self.assertEqual(passos[0][0], ".")  # o 1º passo existe em qualquer tela (menu ou conta)
             for pagina, _, _ in passos:
                 re.compile(pagina)
