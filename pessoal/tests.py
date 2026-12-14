@@ -229,3 +229,27 @@ class ContratoDeTrabalhoTest(TestCase):
         self.client.force_login(get_user_model().objects.create_user("cliente", password="x"))
         resp = self.client.get(reverse("pessoal:documento", args=[self.f.pk, "contrato-trabalho"]))
         self.assertNotEqual(resp.status_code, 200)
+
+
+class BuscarCepTest(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user("escritorio", password="x", is_staff=True))
+
+    def test_devolve_endereco_com_codigo_ibge(self):
+        from unittest import mock
+        resposta = mock.Mock(status_code=200, json=lambda: {
+            "cep": "78005-000", "logradouro": "Rua das Flores", "bairro": "Centro", "localidade": "Cuiabá",
+            "uf": "MT", "ibge": "5103403"})
+        with mock.patch("requests.get", return_value=resposta) as get:
+            d = self.client.get(reverse("pessoal:cep", args=["78005-000"])).json()
+        self.assertIn("/78005000/", get.call_args.args[0])
+        self.assertEqual(d["cod_municipio"], "5103403")
+        self.assertEqual(d["logradouro"], "Rua das Flores")
+
+    def test_cep_inexistente_ou_fora_do_ar(self):
+        from unittest import mock
+        with mock.patch("requests.get", return_value=mock.Mock(status_code=200, json=lambda: {"erro": "true"})):
+            self.assertEqual(self.client.get(reverse("pessoal:cep", args=["99999999"])).json(), {})
+        with mock.patch("requests.get", side_effect=OSError):
+            self.assertEqual(self.client.get(reverse("pessoal:cep", args=["78005000"])).json(), {})
+        self.assertEqual(self.client.get(reverse("pessoal:cep", args=["123"])).status_code, 400)

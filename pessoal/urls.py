@@ -17,6 +17,7 @@ urlpatterns = [
     path("dependentes/<int:pk>/excluir/", views.excluir_dependente, name="dependente_excluir"),
     path("<int:pk>/afastamentos/novo/", views.afastamento_novo, name="afastamento_novo"),
     path("afastamentos/<int:pk>/excluir/", views.afastamento_excluir, name="afastamento_excluir"),
+    path("cep/<str:cep>/", views.buscar_cep, name="cep"),
     path("cargos/", views.CargoListView.as_view(), name="cargos"),
     path("cargos/<int:pk>/editar/", views.CargoUpdateView.as_view(), name="cargo_editar"),
 ]

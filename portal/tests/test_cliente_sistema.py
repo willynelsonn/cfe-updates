@@ -30,7 +30,7 @@ def _rotas(resolver=None, prefixo=""):
 
 def _url(nome, args, pk):
     valores = {"pk": pk, "anexo": pk, "doc": "aviso", "slug": "resumo-folha", "tipo": "duvida", "codigo": "x",
-               "destino": "x", "uidb64": "x", "token": "x"}
+               "destino": "x", "uidb64": "x", "token": "x", "cep": "78005000"}
     return reverse(nome, kwargs={a: valores[a] for a in args})
 
 

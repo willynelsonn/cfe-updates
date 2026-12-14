@@ -22,6 +22,9 @@ class FuncionarioForm(forms.ModelForm):
             del self.fields["esocial_ja_cadastrado"]
         if empresa is not None:
             self.fields["cargo"].queryset = Cargo.objects.filter(empresa=empresa)
+        self.fields["cep"].help_text = "Digite o CEP: rua, bairro, cidade e UF se preenchem sozinhos."
+        self.fields["cod_municipio"].label = "Cidade (código IBGE)"
+        self.fields["cod_municipio"].help_text = "Preenchido pelo CEP. Só mexa se o CEP não for encontrado."
         from django.conf import settings
 
         for cod, ligado in (("723", settings.FOLHA_PRO_LABORE), ("901", settings.FOLHA_ESTAGIARIO)):

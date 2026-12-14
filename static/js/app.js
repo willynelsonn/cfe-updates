@@ -156,3 +156,86 @@
     if (mostrar(s)) setTimeout(ciclo, 3000);
   });
 })();
+
+// CEP preenche o endereço: rua, bairro, cidade (código IBGE) e UF. Número e complemento ficam com a pessoa.
+(function () {
+  document.querySelectorAll('input[name="cep"]').forEach(function (cep) {
+    var form = cep.form;
+    if (!form || !form.querySelector('[name="logradouro"]')) return;
+    var aviso = document.createElement("div");
+    aviso.className = "ajuda";
+    aviso.setAttribute("aria-live", "polite");
+    cep.insertAdjacentElement("afterend", aviso);
+    cep.addEventListener("change", function () {
+      var n = cep.value.replace(/\D/g, "");
+      if (n.length !== 8) return;
+      aviso.textContent = "Buscando o endereço…";
+      fetch("/funcionarios/cep/" + n + "/", { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.cod_municipio && !d.municipio) { aviso.textContent = "CEP não encontrado: preencha o endereço."; return; }
+          ["logradouro", "bairro", "cod_municipio", "municipio", "uf"].forEach(function (k) {
+            var campo = form.querySelector('[name="' + k + '"]');
+            if (campo && d[k]) { campo.value = d[k]; campo.dispatchEvent(new Event("change")); }
+          });
+          aviso.textContent = "Endereço de " + d.municipio + "/" + d.uf + " preenchido. Confira o número.";
+          var num = form.querySelector('[name="numero"]');
+          if (num) num.focus();
+        })
+        .catch(function () { aviso.textContent = "Não deu para buscar o CEP agora: preencha o endereço."; });
+    });
+  });
+})();
+
+// Reais sempre como 1.800,00: arruma o que a pessoa digitou ao sair do campo.
+(function () {
+  document.addEventListener("focusout", function (e) {
+    var c = e.target;
+    if (!c.classList || !c.classList.contains("dinheiro") || !c.value.trim()) return;
+    var t = c.value.trim().replace(/\s|R\$/g, "");
+    // "1.800,00" ou "1800,5" (vírgula decimal) ou "1800.50" (ponto decimal, sem vírgula)
+    var n = t.indexOf(",") >= 0 ? Number(t.replace(/\./g, "").replace(",", ".")) : Number(t);
+    if (!isFinite(n)) return;
+    c.value = n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  });
+})();
+
+// Máscaras: CNPJ 00.000.000/0000-00 (aceita o CNPJ com letras), CPF 000.000.000-00, CEP 00000-000 e
+// CNAE 0000-0/00. Na tela aparece formatado; ao salvar vai só o número, como o cadastro guarda.
+(function () {
+  function limpo(v) { return (v || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); }
+  function montar(v, modelo) {  // modelo: "#" é um caractere; o resto é pontuação
+    var s = "", i = 0;
+    for (var k = 0; k < modelo.length && i < v.length; k++) s += modelo[k] === "#" ? v[i++] : modelo[k];
+    return s;
+  }
+  var MASCARAS = {
+    cnpj: function (v) { return montar(limpo(v).slice(0, 14), "##.###.###/####-##"); },
+    cpf: function (v) { return montar(limpo(v).replace(/\D/g, "").slice(0, 11), "###.###.###-##"); },
+    cep: function (v) { return montar(limpo(v).replace(/\D/g, "").slice(0, 8), "#####-###"); },
+    cnae: function (v) { return montar(limpo(v).replace(/\D/g, "").slice(0, 7), "####-#/##"); },
+  };
+  var CAMPOS = { cnpj: "cnpj", cnpj_sindicato: "cnpj", cpf: "cpf", cep: "cep", cnae: "cnae",
+                 nr_insc: "doc", transmissor_cnpj: "doc" };
+  function mascara(campo) {
+    var tipo = CAMPOS[campo.name];
+    if (tipo !== "doc") return MASCARAS[tipo];
+    // CNPJ ou CPF: o cadastro da empresa diz qual pelo "tipo de inscrição"; sem ele, 11 dígitos é CPF.
+    return function (v) {
+      var tp = campo.form && campo.form.querySelector('[name="tp_insc"]');
+      var n = limpo(v);
+      var cpf = campo.name === "nr_insc" && tp ? tp.value === "2" : (n.length <= 11 && /^\d*$/.test(n) && n.length === 11);
+      return cpf ? MASCARAS.cpf(n) : MASCARAS.cnpj(n);
+    };
+  }
+  document.querySelectorAll("input").forEach(function (campo) {
+    if (!CAMPOS[campo.name] || campo.type === "hidden") return;
+    var f = mascara(campo);
+    campo.removeAttribute("maxlength");
+    campo.value = f(campo.value);
+    campo.addEventListener("input", function () { campo.value = f(campo.value); });
+    var tp = campo.name === "nr_insc" && campo.form && campo.form.querySelector('[name="tp_insc"]');
+    if (tp) tp.addEventListener("change", function () { campo.value = f(campo.value); });
+    if (campo.form) campo.form.addEventListener("submit", function () { campo.value = limpo(campo.value); });
+  });
+})();

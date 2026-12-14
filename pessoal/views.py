@@ -6,7 +6,7 @@ from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db import IntegrityError, transaction
 from django.forms.models import model_to_dict
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -333,6 +333,27 @@ class ImportarView(EscritorioMixin, View):
             "resumo": {a: sum(l.acao == a and not l.erros for l in linhas) for a in ("criar", "atualizar", "igual")},
             "com_erro": sum(bool(l.erros) for l in linhas),
         })
+
+
+@login_required
+def buscar_cep(request, cep):
+    """Endereço pelo CEP (ViaCEP, serviço público). Só o CEP sai do site. Vazio quando não acha."""
+    import requests
+
+    cep = "".join(c for c in cep if c.isdigit())
+    if len(cep) != 8:
+        return JsonResponse({}, status=400)
+    try:
+        r = requests.get(f"https://viacep.com.br/ws/{cep}/json/", timeout=5)
+        d = r.json() if r.status_code == 200 else {}
+    except Exception:  # fora do ar ou resposta estranha: a pessoa digita
+        d = {}
+    if not d or d.get("erro"):
+        return JsonResponse({})
+    return JsonResponse({
+        "logradouro": d.get("logradouro", ""), "bairro": d.get("bairro", ""), "cod_municipio": d.get("ibge", ""),
+        "municipio": d.get("localidade", ""), "uf": d.get("uf", ""),
+    })
 
 
 DOCUMENTOS = {
