@@ -44,6 +44,8 @@ FOLHA_AFASTAMENTOS = env_bool("FOLHA_AFASTAMENTOS", False)
 # Estagiário (categoria 901) e pagamento a autônomo (RPA). Desligados até validar; eSocial ainda não gerado.
 FOLHA_ESTAGIARIO = env_bool("FOLHA_ESTAGIARIO", False)
 FOLHA_RPA = env_bool("FOLHA_RPA", False)
+# Feriados nos prazos (5º dia útil, vencimentos, pagamento de férias) e sugestão no DSR. Desligado até validar.
+FOLHA_FERIADOS = env_bool("FOLHA_FERIADOS", False)
 FOLHA_MEDIA_NOVA = env_bool("FOLHA_MEDIA_NOVA", True)  # ligada pelo dono em 11/12/2026
 if not DEBUG and SECRET_KEY.startswith("dev-insegura"):
     raise RuntimeError("Defina FOLHA_SECRET_KEY no arquivo .env antes de rodar em produção.")

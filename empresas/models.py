@@ -93,6 +93,11 @@ class Empresa(models.Model):
     bairro = models.CharField(max_length=90, blank=True)
     cep = models.CharField("CEP", max_length=9, blank=True)
     municipio = models.CharField(max_length=60, blank=True)
+    feriados_locais = models.TextField(
+        "feriados da cidade e do estado", blank=True,
+        help_text='Uma data por linha. "dd/mm" vale todo ano (ex.: 08/04 - aniversário de Cuiabá); '
+                  '"dd/mm/aaaa" só naquele ano (ex.: Sexta-feira da Paixão). Os nacionais já estão no sistema.',
+    )
     uf = models.CharField("UF", max_length=2, blank=True)
     dia_pagamento = models.PositiveSmallIntegerField(
         "dia do pagamento do salário", default=5,

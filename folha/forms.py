@@ -7,6 +7,7 @@ from pessoal.models import Funcionario
 from portal.anexos import tipo_do_arquivo
 
 from . import calculo as c
+from .feriados import feriados
 from .conformidade import CRITICO, problemas_ferias
 from .models import Competencia, Convencao, DescontoFixo, Ferias, Lancamento, PagamentoAutonomo, Rubrica
 
@@ -54,7 +55,7 @@ class CompetenciaForm(forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError("Esta competência já existe.")
         prox = date(ano + (mes == 12), mes % 12 + 1, 1)
-        limite = c.quinto_dia_util(prox.year, prox.month)
+        limite = c.quinto_dia_util(prox.year, prox.month, feriados(prox.year, self.empresa))
         pg = dados.get("data_pagamento")
         if pg and pg > limite:
             self.add_error("data_pagamento", f"O salário deve ser pago até o 5º dia útil: {limite:%d/%m/%Y} "
@@ -151,7 +152,8 @@ class FeriasForm(forms.ModelForm):
         if not inicio or not dados.get("funcionario") or not dados.get("dias"):
             return dados
         if not dados.get("data_pagamento"):
-            dados["data_pagamento"] = c.dia_util_anterior(inicio - timedelta(days=2))
+            fun = dados["funcionario"]
+            dados["data_pagamento"] = c.dia_util_anterior(inicio - timedelta(days=2), feriados(inicio.year, fun.empresa))
         if not dados.get("data_aviso"):
             dados["data_aviso"] = inicio - timedelta(days=30)
         tmp = Ferias(**{k: v for k, v in dados.items() if k in {f.name for f in Ferias._meta.fields}})

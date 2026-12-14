@@ -93,6 +93,7 @@ def aprovar(request, pk):
         url = reverse(DESTINO[p.tipo])
     # O formulário técnico trabalha na empresa ativa da sessão: passa a ser a do pedido.
     request.session["empresa_id"] = p.empresa_id
+    request.session["empresa_escolhida"] = True
     return redirect(f"{url}?pedido={p.pk}")
 
 

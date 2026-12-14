@@ -534,9 +534,11 @@ def reenviar(evento: Evento) -> Evento:
     return evento
 
 
-def data_pagamento_padrao(ano: int, mes: int, dia: int = 5) -> date:
+def data_pagamento_padrao(ano: int, mes: int, dia: int = 5, empresa=None) -> date:
     """Dia ``dia`` do mês seguinte, limitado ao 5º dia útil (CLT art. 459, §1º)."""
     from folha.calculo import quinto_dia_util
+    from folha.feriados import feriados
 
     proximo_ano, proximo_mes = (ano + 1, 1) if mes == 12 else (ano, mes + 1)
-    return min(date(proximo_ano, proximo_mes, min(dia, 28)), quinto_dia_util(proximo_ano, proximo_mes))
+    limite = quinto_dia_util(proximo_ano, proximo_mes, feriados(proximo_ano, empresa))
+    return min(date(proximo_ano, proximo_mes, min(dia, 28)), limite)

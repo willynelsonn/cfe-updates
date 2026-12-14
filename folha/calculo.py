@@ -267,32 +267,32 @@ def dividir_por_mes(inicio: date, dias: int) -> list[tuple[int, int, int]]:
 # ---------------------------------------------------------------------------
 # Prazos
 # ---------------------------------------------------------------------------
-def proximo_dia_util(d: date, sabado_util: bool = False) -> date:
-    """Primeiro dia útil a partir de ``d`` (não considera feriados)."""
-    while d.weekday() == 6 or (d.weekday() == 5 and not sabado_util):
+def proximo_dia_util(d: date, sabado_util: bool = False, feriados=frozenset()) -> date:
+    """Primeiro dia útil a partir de ``d``; pula os ``feriados`` informados."""
+    while d.weekday() == 6 or (d.weekday() == 5 and not sabado_util) or d in feriados:
         d = date.fromordinal(d.toordinal() + 1)
     return d
 
 
-def dia_util_anterior(d: date) -> date:
-    """Antecipa para o dia útil anterior (sábado/domingo; não considera feriados)."""
-    while d.weekday() >= 5:
+def dia_util_anterior(d: date, feriados=frozenset()) -> date:
+    """Antecipa para o dia útil anterior (sábado, domingo e os ``feriados`` informados)."""
+    while d.weekday() >= 5 or d in feriados:
         d = date.fromordinal(d.toordinal() - 1)
     return d
 
 
-def quinto_dia_util(ano: int, mes: int) -> date:
-    """5º dia útil do mês (CLT art. 459, §1º; sábado conta como dia útil, domingo não)."""
+def quinto_dia_util(ano: int, mes: int, feriados=frozenset()) -> date:
+    """5º dia útil do mês (CLT art. 459, §1º; sábado conta como dia útil, domingo e feriado não)."""
     d, contados = date(ano, mes, 1), 0
     while True:
-        if d.weekday() != 6:
+        if d.weekday() != 6 and d not in feriados:
             contados += 1
             if contados == 5:
                 return d
         d = date.fromordinal(d.toordinal() + 1)
 
 
-def vencimento_dia_20(ano: int, mes: int) -> date:
+def vencimento_dia_20(ano: int, mes: int, feriados=frozenset()) -> date:
     """DCTFWeb e FGTS Digital vencem no dia 20 do mês seguinte, antecipando se não for dia útil."""
     ano_v, mes_v = (ano + 1, 1) if mes == 12 else (ano, mes + 1)
-    return dia_util_anterior(date(ano_v, mes_v, 20))
+    return dia_util_anterior(date(ano_v, mes_v, 20), feriados)

@@ -4,7 +4,7 @@ from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from esocial.models import Evento
@@ -173,6 +173,7 @@ class AutomacaoTest(TestCase):
         self.assertContains(resp, "DARF DCTFWeb")
         self.assertContains(resp, "Prevista (aguardando eSocial)")
 
+    @override_settings(FOLHA_FERIADOS=False)  # com feriados, o vencimento de 20/11/2026 vira 19/11 (test_feriados)
     def test_guias_ficam_prontas_quando_s1299_aceito(self):
         from folha.guias import atualizar_guias, emitir_darf
 

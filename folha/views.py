@@ -27,6 +27,7 @@ from pessoal.views import EscritorioMixin
 from portal.aprovacao import aprovar, contexto, iniciais, pedido_em_aberto
 
 from . import calculo as c
+from .feriados import em_dias_uteis, feriados
 from .conformidade import problemas_ferias, proximo_periodo_aquisitivo
 from .custo import aliquota_encargos, custo_mensal, custos_da_empresa, liquido_estimado
 from .forms import (
@@ -100,10 +101,11 @@ class CompetenciaCreateView(EmpresaRequiredMixin, CreateView):
         hoje = timezone.localdate()
         ini = {
             "ano": hoje.year, "mes": hoje.month,
-            "data_pagamento": data_pagamento_padrao(hoje.year, hoje.month, self.empresa.dia_pagamento),
+            "data_pagamento": data_pagamento_padrao(hoje.year, hoje.month, self.empresa.dia_pagamento, self.empresa),
+            "feriados": em_dias_uteis(hoje.year, hoje.month, self.empresa),  # 0 com a chave FOLHA_FERIADOS desligada
         }
         if hoje.month == 11:
-            ini["data_adiantamento_13"] = c.dia_util_anterior(date(hoje.year, 11, 30))
+            ini["data_adiantamento_13"] = c.dia_util_anterior(date(hoje.year, 11, 30), feriados(hoje.year, self.empresa))
         return ini
 
     def get_form_kwargs(self):
@@ -504,7 +506,7 @@ def decimo_terceiro(request):
     if request.method == "POST":
         comp = Competencia.objects.create(
             empresa=request.empresa, tipo="13", ano=ano, mes=12,
-            data_pagamento=c.dia_util_anterior(date(ano, 12, 20)),
+            data_pagamento=c.dia_util_anterior(date(ano, 12, 20), feriados(ano, request.empresa)),
         )
         messages.success(request, f"13º salário de {ano} aberto. Pagamento previsto em {comp.data_pagamento:%d/%m/%Y}.")
         return redirect("folha:competencia", pk=comp.pk)

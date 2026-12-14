@@ -12,6 +12,7 @@ from django.utils import timezone
 from pessoal.models import Funcionario
 
 from . import calculo as c
+from .feriados import feriados
 from .conformidade import _somar_meses
 from .custo import custos_da_empresa
 from .models import Competencia, Ferias, Guia, Rescisao
@@ -84,7 +85,7 @@ def agenda(empresa, hoje: date, dias: int = 45) -> list[dict]:
     if hoje <= dia15:
         itens.append({"data": dia15, "titulo": "Enviar a folha do mês anterior ao eSocial",
                       "detalhe": "S-1200, S-1210 e S-1299", "url": reverse("folha:competencias"), "tipo": "esocial"})
-    quinto = c.quinto_dia_util(hoje.year, hoje.month)
+    quinto = c.quinto_dia_util(hoje.year, hoje.month, feriados(hoje.year, empresa))
     if hoje <= quinto:
         itens.append({"data": quinto, "titulo": "Pagar os salários", "detalhe": "5º dia útil (CLT art. 459)",
                       "url": reverse("folha:competencias"), "tipo": "salario"})
@@ -92,7 +93,7 @@ def agenda(empresa, hoje: date, dias: int = 45) -> list[dict]:
         itens.append({"data": date(hoje.year, 11, 30), "titulo": "1ª parcela do 13º salário", "detalhe": "Lei 4.749/1965",
                       "url": reverse("folha:competencias"), "tipo": "13"})
     if hoje <= date(hoje.year, 12, 20) <= limite:
-        itens.append({"data": c.dia_util_anterior(date(hoje.year, 12, 20)), "titulo": "2ª parcela do 13º salário",
+        itens.append({"data": c.dia_util_anterior(date(hoje.year, 12, 20), feriados(hoje.year, empresa)), "titulo": "2ª parcela do 13º salário",
                       "detalhe": "e DARF do 13º", "url": reverse("folha:decimo_terceiro"), "tipo": "13"})
     for it in itens:
         it["dias"] = (it["data"] - hoje).days

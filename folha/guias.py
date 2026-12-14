@@ -11,6 +11,7 @@ from datetime import date
 from esocial.assinatura import ErroCertificado
 
 from . import calculo as c
+from .feriados import feriados
 from .models import Competencia, Guia
 from .servico import resumo_encargos
 
@@ -19,10 +20,11 @@ def vencimentos(competencia: Competencia) -> dict[str, date]:
     if competencia.decimo_terceiro:
         # Contribuições sobre o 13º: dia 20 de dezembro. FGTS da 2ª parcela: com a folha de dezembro (20/01).
         return {
-            "darf": c.dia_util_anterior(date(competencia.ano, 12, 20)),
-            "fgts": c.vencimento_dia_20(competencia.ano, 12),
+            "darf": c.dia_util_anterior(date(competencia.ano, 12, 20), feriados(competencia.ano)),
+            "fgts": c.vencimento_dia_20(competencia.ano, 12, feriados(competencia.ano)),
         }
-    venc = c.vencimento_dia_20(competencia.ano, competencia.mes)
+    # Guias federais: só os feriados nacionais.
+    venc = c.vencimento_dia_20(competencia.ano, competencia.mes, feriados(competencia.ano))
     return {"darf": venc, "fgts": venc}
 
 

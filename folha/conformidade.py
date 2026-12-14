@@ -16,6 +16,7 @@ from django.utils import timezone
 from pessoal.models import Funcionario
 
 from . import calculo as c
+from .feriados import feriados
 from .models import Competencia, Convencao, Ferias, Guia
 from .tabelas import tabela_atualizada, tabelas_do_ano
 
@@ -226,7 +227,8 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
             "Apurar folha",
         ))
     for comp in Competencia.objects.filter(empresa=empresa, tipo="mensal").exclude(status="fechada"):
-        limite = c.quinto_dia_util(*(_somar_meses(comp.inicio, 1).year, _somar_meses(comp.inicio, 1).month))
+        prox = _somar_meses(comp.inicio, 1)
+        limite = c.quinto_dia_util(prox.year, prox.month, feriados(prox.year, empresa))
         if comp.data_pagamento > limite:
             alertas.append(Alerta(
                 CRITICO, f"Folha {comp}: pagamento depois do 5º dia útil",

@@ -12,9 +12,20 @@ class EmpresaForm(forms.ModelForm):
             "razao_social", "nome_fantasia", "tp_insc", "nr_insc", "class_trib", "simples_anexo_iv", "cnae",
             "fpas", "cod_terceiros", "aliq_terceiros", "aliq_rat", "fap", "cnpj_sindicato", "inicio_esocial",
             "logradouro", "numero", "complemento", "bairro", "cep",
-            "municipio", "uf", "dia_pagamento", "ambiente_esocial", "transmissor_cnpj", "envio_automatico",
+            "municipio", "uf", "feriados_locais", "dia_pagamento", "ambiente_esocial", "transmissor_cnpj", "envio_automatico",
             "esocial_ja_iniciado", "cliente_completo", "cliente_envia",
         ]
+
+    def clean_feriados_locais(self):
+        from datetime import date
+
+        from folha.feriados import locais
+
+        texto = self.cleaned_data.get("feriados_locais", "")
+        erros = locais(texto, date.today().year)[1]
+        if erros:
+            raise forms.ValidationError(f"Não entendi: {', '.join(erros)}. Use dd/mm ou dd/mm/aaaa, uma por linha.")
+        return texto
 
     def clean(self):
         dados = super().clean()
