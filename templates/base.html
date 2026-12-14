@@ -65,8 +65,9 @@
           {% csrf_token %}{% icone "predio" "sm" %}
           <label class="sr-only" for="trocar-empresa">Empresa</label>
           <select id="trocar-empresa" onchange="this.form.action=this.value; this.form.submit()">
+            {% with sem_escolha=escritorio|default_if_none:False %}{% if sem_escolha and not request.session.empresa_escolhida %}<option value="" selected disabled>Escolha a empresa</option>{% endif %}{% endwith %}
             {% for e in empresas_disponiveis %}
-            <option value="{% url 'empresas:selecionar' e.pk %}" {% if empresa_ativa and e.pk == empresa_ativa.pk %}selected{% endif %}>{{ e }}</option>
+            <option value="{% url 'empresas:selecionar' e.pk %}" {% if empresa_ativa and e.pk == empresa_ativa.pk %}{% if not escritorio or request.session.empresa_escolhida %}selected{% endif %}{% endif %}>{{ e }}</option>
             {% endfor %}
           </select>
         </form>

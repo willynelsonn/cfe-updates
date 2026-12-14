@@ -233,8 +233,11 @@ class EscolherEmpresaAoEntrarTest(TestCase):
 
     def test_escritorio_cai_na_lista_e_ve_escritorio_no_menu_da_conta(self):
         self.assertRedirects(self.entrar("escritorio"), reverse("empresas:lista"))
+        self.assertContains(self.client.get(reverse("empresas:lista")), "Escolha a empresa</option>")
         self.client.post(reverse("empresas:selecionar", args=[self.emp.pk]))
-        self.assertContains(self.client.get(reverse("empresas:lista")), "Aberta agora")
+        lista = self.client.get(reverse("empresas:lista"))
+        self.assertContains(lista, "Aberta agora")
+        self.assertNotContains(lista, "Escolha a empresa</option>")
         self.assertContains(self.client.get("/"), "Escritório")
 
     def test_link_com_next_continua_valendo(self):
