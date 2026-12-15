@@ -1,5 +1,7 @@
 """Prova: o adiantamento salarial (rubrica 9200) já funciona como lançamento manual, sem mexer no cálculo."""
 
+from django.contrib.auth import get_user_model
+
 from decimal import Decimal
 
 from django.core.management import call_command
@@ -13,6 +15,7 @@ class AdiantamentoManualTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("dados_demo", verbosity=0)
+        get_user_model().objects.create_superuser("admin", "", "admin")  # o demo não cria mais usuário
         cls.comp = Competencia.objects.filter(tipo="mensal", status="aberta").first() \
             or Competencia.objects.filter(tipo="mensal").first()
         cls.comp.status = "aberta"
@@ -41,6 +44,7 @@ class AdiantamentoEmLoteTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("dados_demo", verbosity=0)
+        get_user_model().objects.create_superuser("admin", "", "admin")  # o demo não cria mais usuário
         cls.comp = Competencia.objects.filter(tipo="mensal").first()
         cls.comp.status = "aberta"
         cls.comp.save(update_fields=["status"])

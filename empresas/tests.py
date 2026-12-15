@@ -55,12 +55,33 @@ class BloqueioLoginTests(TestCase):
             self.entrar("ana", "errada")
         self.assertEqual(self.entrar("ana", "senha-forte-123").status_code, 302)
 
+    def test_variacoes_do_mesmo_usuario_contam_juntas(self):
+        User.objects.filter(username="ana").update(email="ana@exemplo.com")
+        self.entrar(" ana", "errada", ip="198.51.100.1")
+        self.entrar("ana ", "errada", ip="198.51.100.2")
+        self.entrar("ANA@exemplo.com", "errada", ip="198.51.100.3")
+        r = self.entrar("ana", "senha-forte-123", ip="198.51.100.4")
+        self.assertContains(r, "Muitas tentativas erradas")
+
+    def test_cabecalho_de_ip_forjado_nao_escapa_do_bloqueio(self):
+        # Fora do túnel (Render), o IP vale o da conexão; o CF-Connecting-IP vem do próprio visitante.
+        for i in range(3):
+            self.client.post("/entrar/", {"username": f"x{i}", "password": "e"},
+                             REMOTE_ADDR="203.0.113.50", HTTP_CF_CONNECTING_IP=f"10.0.0.{i}")
+        r = self.client.post("/entrar/", {"username": "bruno", "password": "outra-senha-456"},
+                             REMOTE_ADDR="203.0.113.50", HTTP_CF_CONNECTING_IP="10.0.0.99")
+        self.assertContains(r, "Muitas tentativas erradas")
+
     def test_login_do_admin_passa_pela_tela_com_bloqueio(self):
         r = self.client.get("/admin/login/")
         self.assertRedirects(r, "/entrar/?next=/admin/", fetch_redirect_response=False)
 
 
 class ComandosServidorTests(TestCase):
+    def test_dados_demo_nao_cria_usuario_com_senha_conhecida(self):
+        call_command("dados_demo", stdout=StringIO())
+        self.assertFalse(User.objects.filter(username="admin").exists())
+
     def test_garantir_superusuario_cria_mantem_e_so_redefine_quando_pedido(self):
         amb = {"DJANGO_SUPERUSER_USERNAME": "dono", "DJANGO_SUPERUSER_PASSWORD": "primeira-123"}
         with patch.dict(os.environ, amb):

@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from esocial.models import Evento
 from folha.custo import custo_mensal
@@ -77,6 +77,29 @@ class PedidosDonaTests(TestCase):
         self.assertEqual(self.client.get("/cliente/pedidos/novo/ferias/").status_code, 404)
         self.assertEqual(self.client.get("/cliente/pedidos/novo/documento/").status_code, 200)
         self.assertEqual(self.client.get("/cliente/pedidos/novo/qualquer/").status_code, 404)
+
+    @override_settings(ANEXOS_TETO_EM_ANALISE=30)
+    def test_empresa_em_analise_tem_teto_de_anexos(self):
+        self.a.situacao, self.a.ativa = "em_analise", False
+        self.a.save()
+        dados = {"assunto": "outro"}
+        r = self.client.post("/cliente/pedidos/novo/documento/", {**dados, "arquivo": SimpleUploadedFile("a.pdf", PDF)})
+        self.assertEqual(r.status_code, 302)
+        r = self.client.post("/cliente/pedidos/novo/documento/", {**dados, "arquivo": SimpleUploadedFile("b.pdf", PDF * 2)})
+        self.assertContains(r, "limite de arquivos")
+        self.assertEqual(Pedido.objects.count(), 1)
+        p = Pedido.objects.get()
+        r = self.client.post(f"/cliente/pedidos/{p.pk}/", {"arquivo": SimpleUploadedFile("c.pdf", PDF * 2)})
+        self.assertContains(r, "limite de arquivos")
+        self.assertEqual(p.anexos.count(), 1)
+
+    @override_settings(ANEXOS_TETO_DIA=30)
+    def test_empresa_ativa_tem_teto_por_dia(self):
+        dados = {"assunto": "outro"}
+        self.client.post("/cliente/pedidos/novo/documento/", {**dados, "arquivo": SimpleUploadedFile("a.pdf", PDF)})
+        r = self.client.post("/cliente/pedidos/novo/documento/", {**dados, "arquivo": SimpleUploadedFile("b.pdf", PDF * 2)})
+        self.assertContains(r, "limite de arquivos")
+        self.assertEqual(Pedido.objects.count(), 1)
 
     def test_devolvido_mensagem_reenvia(self):
         p = self.pedido_de(self.a, self.maria, situacao="devolvido")

@@ -33,9 +33,6 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **opts):
         User = get_user_model()
-        if not User.objects.filter(username="admin").exists():
-            User.objects.create_superuser("admin", "", "admin", first_name="Administrador")
-            self.stdout.write(self.style.WARNING("Usuário admin / senha admin criado. Troque a senha!"))
         if Empresa.objects.filter(nr_insc="11222333000181").exists():
             self.stdout.write("Dados de demonstração já existem.")
             return

@@ -21,6 +21,25 @@ def tipo_do_arquivo(arquivo) -> str:
     raise ValidationError("Envie foto (JPG ou PNG) ou PDF.")
 
 
+def conferir_teto(empresa, arquivo):
+    """Teto de anexos da cliente: empresa em análise tem um total; empresa ativa, um total por dia."""
+    from django.conf import settings
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from .models import Anexo
+
+    anexos = Anexo.objects.filter(pedido__empresa=empresa)
+    if empresa.situacao == "ativa":
+        teto = settings.ANEXOS_TETO_DIA
+        anexos = anexos.filter(criado_em__date=timezone.localdate())
+    else:
+        teto = settings.ANEXOS_TETO_EM_ANALISE
+    usado = anexos.aggregate(t=Sum("tamanho"))["t"] or 0
+    if usado + arquivo.size > teto:
+        raise ValidationError("A empresa chegou ao limite de arquivos enviados. Fale com o escritório.")
+
+
 def anexar(pedido, arquivo, por):
     from .models import Anexo
 

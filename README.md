@@ -177,7 +177,7 @@ pip install -r requirements.txt
 python manage.py migrate
 ```
 
-Para conhecer o sistema com uma empresa fictícia (cria o usuário `admin` com senha `admin`):
+Para conhecer o sistema com uma empresa fictícia (o usuário você cria com `createsuperuser`, logo abaixo):
 
 ```bash
 python manage.py dados_demo

@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -15,6 +16,7 @@ class DocumentosDoFuncionarioTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("dados_demo", verbosity=0)
+        get_user_model().objects.create_superuser("admin", "", "admin")  # o demo não cria mais usuário
         cls.empresa = Empresa.objects.get(razao_social__icontains="Padaria")
         cls.pessoa = Funcionario.objects.filter(empresa=cls.empresa).first()
         Dependente.objects.create(funcionario=cls.pessoa, nome="Filho de Teste", data_nascimento="2015-05-05",

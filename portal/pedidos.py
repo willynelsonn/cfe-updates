@@ -127,7 +127,7 @@ def custo(request):
 def pedido(request, pk):
     concluir_os_aceitos(Pedido.objects.filter(pk=pk, empresa=request.empresa))
     p = _pedido(request, pk)
-    form = MensagemForm(request.POST or None, request.FILES or None)
+    form = MensagemForm(request.POST or None, request.FILES or None, empresa=request.empresa)
     if request.method == "POST":
         if p.situacao in ("concluido", "cancelado"):
             raise Http404

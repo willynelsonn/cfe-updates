@@ -1,5 +1,7 @@
 """Relatórios da folha: todos abrem, exportam para Excel e batem com os holerites."""
 
+from django.contrib.auth import get_user_model
+
 from decimal import Decimal
 
 from django.core.management import call_command
@@ -14,6 +16,7 @@ class RelatoriosTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("dados_demo", verbosity=0)
+        get_user_model().objects.create_superuser("admin", "", "admin")  # o demo não cria mais usuário
         for comp in Competencia.objects.filter(status="aberta"):
             calcular_competencia(comp)
         cls.comp = Competencia.objects.filter(tipo="mensal", holerites__isnull=False).distinct().first()

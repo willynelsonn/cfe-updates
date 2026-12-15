@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 import io
 import zipfile
 
@@ -14,6 +15,7 @@ class CopiaDosDadosTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("dados_demo", verbosity=0)
+        get_user_model().objects.create_superuser("admin", "", "admin")  # o demo não cria mais usuário
         cls.empresa = Empresa.objects.first()
 
     def baixar(self):

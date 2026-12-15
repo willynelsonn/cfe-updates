@@ -12,7 +12,7 @@ from folha.custo import custo_mensal
 from folha.templatetags.ui import moeda
 from pessoal.models import Funcionario
 
-from .anexos import tipo_do_arquivo
+from .anexos import conferir_teto, tipo_do_arquivo
 
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 TEXTO = forms.Textarea(attrs={"rows": 3})
@@ -58,7 +58,10 @@ class PedidoForm(forms.Form):
         self.order_fields([f for f in self.fields if f != "arquivo"] + ["arquivo"])
 
     def clean_arquivo(self):
-        return _validar_arquivo(self.cleaned_data.get("arquivo"))
+        arquivo = _validar_arquivo(self.cleaned_data.get("arquivo"))
+        if arquivo:
+            conferir_teto(self.empresa, arquivo)
+        return arquivo
 
     def respostas(self) -> dict:
         r = {}
@@ -172,8 +175,15 @@ class MensagemForm(forms.Form):
     texto = forms.CharField(label="Mensagem", required=False, widget=TEXTO, max_length=2000)
     arquivo = _arquivo("Foto ou PDF (se quiser)")
 
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa  # só a cliente passa a empresa: o escritório não tem teto
+
     def clean_arquivo(self):
-        return _validar_arquivo(self.cleaned_data.get("arquivo"))
+        arquivo = _validar_arquivo(self.cleaned_data.get("arquivo"))
+        if arquivo and self.empresa:
+            conferir_teto(self.empresa, arquivo)
+        return arquivo
 
     def clean(self):
         d = super().clean()

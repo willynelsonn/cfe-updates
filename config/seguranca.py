@@ -27,8 +27,12 @@ def destino_seguro(request, padrao: str) -> str:
 
 
 def ip_do_cliente(request) -> str:
-    # Atrás do Cloudflare Tunnel o servidor só escuta em 127.0.0.1; o IP real vem da Cloudflare.
-    return (request.META.get("HTTP_CF_CONNECTING_IP") or request.META.get("REMOTE_ADDR") or "?").strip()
+    # Só atrás do Cloudflare Tunnel (conexão vinda de 127.0.0.1) o IP real vem da Cloudflare.
+    # Na nuvem o Waitress já põe o IP do visitante no REMOTE_ADDR, e o CF-Connecting-IP seria forjável.
+    remoto = (request.META.get("REMOTE_ADDR") or "?").strip()
+    if remoto == "127.0.0.1":
+        return (request.META.get("HTTP_CF_CONNECTING_IP") or remoto).strip()
+    return remoto
 
 
 def _chaves(request, usuario: str) -> list[str]:
@@ -45,7 +49,8 @@ class LoginComBloqueioForm(AuthenticationForm):
         return contas[0] if len(contas) == 1 else usuario.lower()
 
     def clean(self):
-        usuario = self.data.get("username", "")
+        # Conta pelo usuário já resolvido (sem espaços, e-mail trocado pelo usuário): variações não ganham tentativas novas.
+        usuario = (self.cleaned_data.get("username") or self.data.get("username", "")).strip()
         chaves = _chaves(self.request, usuario)
         limite = settings.LOGIN_TENTATIVAS_MAX
         if any(cache.get(c, 0) >= limite for c in chaves):
