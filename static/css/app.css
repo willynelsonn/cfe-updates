@@ -670,3 +670,10 @@ body:has(.guia-balao.solto) { padding-bottom: 260px; }
   .guia-foco::after, .guia-onda, .guia-balao, .guia-painel, .guia-pronto { animation: none; }
   .guia-mao svg { animation: none; }
 }
+
+/* Sugestões de CBO embaixo do campo do cargo */
+.cbo-sugestoes { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--borda, #ccc); border-radius: 8px; max-height: 260px; overflow: auto; }
+.cbo-sugestoes button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; color: inherit; font: inherit; }
+.cbo-sugestoes button:hover, .cbo-sugestoes button:focus-visible { background: var(--fundo-2, rgba(0,0,0,.06)); }
+.cbo-sugestoes .muted { padding: 6px 8px; }
+.mudar-empresa > summary { list-style: none; }

@@ -12,6 +12,15 @@ class CargoForm(forms.ModelForm):
     class Meta:
         model = Cargo
         fields = ["nome", "cbo"]
+        help_texts = {"nome": "Digite a função (ex.: auxiliar administrativo) e escolha o CBO na lista que aparece."}
+
+    def clean_cbo(self):
+        from .cbo import ocupacao
+
+        cbo = "".join(c for c in self.cleaned_data["cbo"] if c.isdigit())
+        if not ocupacao(cbo):
+            raise forms.ValidationError("Este CBO não existe na tabela oficial (CBO 2002). Escolha um da lista.")
+        return cbo
 
 
 class FuncionarioForm(forms.ModelForm):

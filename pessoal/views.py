@@ -164,6 +164,15 @@ class FuncionarioDetailView(EmpresaRequiredMixin, DetailView):
             ctx["afastamentos"] = self.object.afastamentos.all()
             ctx["form_afastamento"] = AfastamentoForm()
         ctx["form_desconto"] = DescontoFixoForm(empresa=self.object.empresa)
+        from empresas.acesso import eh_escritorio
+
+        if eh_escritorio(self.request.user):
+            from empresas.models import Empresa
+
+            from .mudanca import motivo_para_nao_mudar
+
+            ctx["mudar_motivo"] = motivo_para_nao_mudar(self.object)
+            ctx["outras_empresas"] = Empresa.objects.exclude(pk=self.object.empresa_id).order_by("razao_social")
         hoje = timezone.localdate()
         fim = self.object.data_desligamento or hoje
         dias = (fim - self.object.data_admissao).days
@@ -214,6 +223,38 @@ class DependenteCreateView(EmpresaRequiredMixin, CreateView):
 
     def get_success_url(self):
         return reverse("pessoal:detalhe", args=[self.kwargs["pk"]])
+
+
+@login_required
+def buscar_cbo(request):
+    from .cbo import buscar
+
+    return JsonResponse({"resultados": buscar(request.GET.get("q", "")[:60])})
+
+
+@login_required
+@require_POST
+def mudar_empresa(request, pk):
+    """Só o escritório: leva o cadastro para outra empresa enquanto nada foi ao eSocial."""
+    from empresas.acesso import eh_escritorio
+    from empresas.models import Empresa
+
+    from .mudanca import motivo_para_nao_mudar, mudar_de_empresa
+
+    if not eh_escritorio(request.user):
+        raise Http404
+    f = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
+    destino = get_object_or_404(Empresa.objects.exclude(pk=f.empresa_id), pk=request.POST.get("empresa"))
+    motivo = motivo_para_nao_mudar(f)
+    if motivo:
+        messages.error(request, motivo)
+        return redirect("pessoal:detalhe", pk=f.pk)
+    apagados = mudar_de_empresa(f, destino)
+    request.session["empresa_id"] = destino.pk
+    request.session["empresa_escolhida"] = True
+    aviso = f" Apagado da empresa anterior: {', '.join(apagados)}; calcule a folha de novo aqui." if apagados else ""
+    messages.success(request, f"{f.nome} agora está em {destino}.{aviso}")
+    return redirect("pessoal:detalhe", pk=f.pk)
 
 
 @login_required

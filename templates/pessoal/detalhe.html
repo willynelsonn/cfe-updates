@@ -15,6 +15,21 @@
       <a class="btn" href="{% url 'folha:ferias_nova' %}?funcionario={{ f.pk }}" title="Programa, calcula e envia as férias">{% icone "ferias" %} Programar férias</a>
       <a class="btn perigo" href="{% url 'folha:rescisao_nova' %}?funcionario={{ f.pk }}" title="Calcula as verbas rescisórias e envia o desligamento">{% icone "saida" %} Calcular rescisão</a>
     {% endif %}
+    {% if outras_empresas and not mudar_motivo %}
+      <details class="mudar-empresa"><summary class="btn" title="Cadastrada na empresa errada? Leva o cadastro para a empresa certa (só antes de enviar ao eSocial)">Mudar para outra empresa</summary>
+        <form method="post" action="{% url 'pessoal:mudar_empresa' f.pk %}" class="card" style="margin-top:8px"
+              onsubmit="return confirm('Levar {{ f.nome|escapejs }} para a empresa escolhida? Os cálculos da folha em aberto desta empresa serão apagados.')">
+          {% csrf_token %}
+          <label for="id_empresa_destino">Empresa certa</label>
+          <select name="empresa" id="id_empresa_destino" required>
+            <option value="">Escolha</option>
+            {% for e in outras_empresas %}<option value="{{ e.pk }}">{{ e.razao_social }} · {{ e.nr_insc_formatado }}</option>{% endfor %}
+          </select>
+          <p class="dica">Vão junto: cadastro, dependentes e o pedido de admissão. A folha em aberto desta empresa é apagada; calcule de novo na empresa certa.</p>
+          <button class="btn primario">Mudar de empresa</button>
+        </form>
+      </details>
+    {% endif %}
   </div>
 </div>
 

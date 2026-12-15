@@ -239,3 +239,39 @@
     if (campo.form) campo.form.addEventListener("submit", function () { campo.value = limpo(campo.value); });
   });
 })();
+
+// Cargo: digita a função e o site sugere o CBO da tabela oficial (CBO 2002).
+(function () {
+  document.querySelectorAll("form").forEach(function (form) {
+    var nome = form.querySelector('input[name="nome"]'), cbo = form.querySelector('input[name="cbo"]');
+    if (!nome || !cbo) return;
+    var lista = document.createElement("ul");
+    lista.className = "cbo-sugestoes";
+    lista.hidden = true;
+    nome.insertAdjacentElement("afterend", lista);
+    var espera;
+    nome.setAttribute("autocomplete", "off");
+    nome.addEventListener("input", function () {
+      clearTimeout(espera);
+      var q = nome.value.trim();
+      if (q.length < 3) { lista.hidden = true; return; }
+      espera = setTimeout(function () {
+        fetch("/funcionarios/cbo/?q=" + encodeURIComponent(q), { credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : { resultados: [] }; })
+          .then(function (d) {
+            lista.innerHTML = "";
+            d.resultados.forEach(function (o) {
+              var li = document.createElement("li"), b = document.createElement("button");
+              b.type = "button";
+              b.textContent = o.cbo + " · " + o.ocupacao;
+              b.addEventListener("click", function () { cbo.value = o.cbo; lista.hidden = true; cbo.focus(); });
+              li.appendChild(b);
+              lista.appendChild(li);
+            });
+            if (!d.resultados.length) lista.innerHTML = "<li class=\"muted\">Nenhum CBO com esse nome. Tente outra palavra (ex.: vendedor, cozinheiro).</li>";
+            lista.hidden = false;
+          });
+      }, 250);
+    });
+  });
+})();

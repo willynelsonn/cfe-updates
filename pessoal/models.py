@@ -6,6 +6,22 @@ from django.db import models
 from empresas.models import Empresa
 from empresas.validators import formatar_cpf, so_digitos, validar_cpf
 
+PARTICULAS = {"da", "de", "do", "das", "dos", "e", "di", "du", "del", "van", "von"}
+
+
+def nome_proprio(nome: str) -> str:
+    """'GABRIELLY DA SILVA' ou 'gabrielly da silva' -> 'Gabrielly da Silva' (preposições em minúsculo)."""
+    palavras = (nome or "").split()
+    saida = []
+    for i, p in enumerate(palavras):
+        p = p.lower()
+        if i and p in PARTICULAS:
+            saida.append(p)
+        else:
+            saida.append("-".join(parte[:1].upper() + parte[1:] for parte in p.split("-")))
+    return " ".join(saida)
+
+
 UFS = [(u, u) for u in "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split()]
 
 
@@ -157,6 +173,7 @@ class Funcionario(models.Model):
         return f"{self.matricula} - {self.nome}"
 
     def save(self, *args, **kwargs):
+        self.nome = nome_proprio(self.nome)
         self.cpf = so_digitos(self.cpf)
         self.cep = so_digitos(self.cep)
         self.telefone = so_digitos(self.telefone)

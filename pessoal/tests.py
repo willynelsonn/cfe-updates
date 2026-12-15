@@ -253,3 +253,69 @@ class BuscarCepTest(TestCase):
         with mock.patch("requests.get", side_effect=OSError):
             self.assertEqual(self.client.get(reverse("pessoal:cep", args=["78005000"])).json(), {})
         self.assertEqual(self.client.get(reverse("pessoal:cep", args=["123"])).status_code, 400)
+
+
+class NomeProprioTest(TestCase):
+    def test_arruma_maiusculas_e_minusculas(self):
+        from pessoal.models import nome_proprio
+        self.assertEqual(nome_proprio("GABRIELLY DA SILVA DOS SANTOS"), "Gabrielly da Silva dos Santos")
+        self.assertEqual(nome_proprio("sofia  lemes soares"), "Sofia Lemes Soares")
+        self.assertEqual(nome_proprio("ana-maria DE souza e silva"), "Ana-Maria de Souza e Silva")
+        self.assertEqual(nome_proprio("DA COSTA JOÃO"), "Da Costa João")
+
+    def test_grava_arrumado(self):
+        f = fabrica.funcionario(fabrica.empresa(), nome="CARLA MENDES")
+        f.refresh_from_db()
+        self.assertEqual(f.nome, "Carla Mendes")
+
+
+class CboTest(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user("escritorio", password="x", is_staff=True))
+
+    def test_busca_pela_funcao_sem_acento(self):
+        from pessoal.cbo import buscar
+        self.assertIn("411005", [r["cbo"] for r in buscar("auxiliar escritório")])
+        self.assertIn("521110", [r["cbo"] for r in buscar("vendedor varejista")])
+        self.assertEqual(buscar("x"), [])
+        d = self.client.get(reverse("pessoal:cbo"), {"q": "cozinheiro"}).json()
+        self.assertIn("513205", [r["cbo"] for r in d["resultados"]])
+
+    def test_cbo_fora_da_tabela_nao_entra(self):
+        from pessoal.forms import CargoForm
+        self.assertFalse(CargoForm({"nome": "Caixa", "cbo": "123456"}).is_valid())
+        self.assertTrue(CargoForm({"nome": "Caixa", "cbo": "421125"}).is_valid())
+
+
+class MudarDeEmpresaTest(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user("escritorio", password="x", is_staff=True))
+        self.errada = fabrica.empresa()
+        self.certa = fabrica.empresa(razao_social="Empresa Certa LTDA", nr_insc="42.127.447/0001-76")
+        self.f = fabrica.funcionario(self.errada)
+        self.client.post(reverse("empresas:selecionar", args=[self.errada.pk]))
+
+    def test_leva_cadastro_e_apaga_folha_aberta(self):
+        from folha.models import Holerite
+        comp = fabrica.competencia(self.errada)
+        Holerite.objects.create(competencia=comp, funcionario=self.f, salario_contratual=1800)
+        r = self.client.post(reverse("pessoal:mudar_empresa", args=[self.f.pk]), {"empresa": self.certa.pk})
+        self.f.refresh_from_db()
+        self.assertEqual(self.f.empresa, self.certa)
+        self.assertEqual(self.f.cargo.empresa, self.certa)
+        self.assertFalse(Holerite.objects.filter(funcionario=self.f).exists())
+        self.assertRedirects(r, reverse("pessoal:detalhe", args=[self.f.pk]))
+
+    def test_trava_depois_de_ir_ao_esocial(self):
+        Evento.objects.create(empresa=self.errada, tipo="S-2200", descricao="x", id_evento="ID1", funcionario=self.f,
+                              xml="<x/>", status="aceito", ambiente=2)
+        self.client.post(reverse("pessoal:mudar_empresa", args=[self.f.pk]), {"empresa": self.certa.pk})
+        self.f.refresh_from_db()
+        self.assertEqual(self.f.empresa, self.errada)
+
+    def test_cliente_nao_muda(self):
+        self.client.force_login(get_user_model().objects.create_user("cliente", password="x"))
+        r = self.client.post(reverse("pessoal:mudar_empresa", args=[self.f.pk]), {"empresa": self.certa.pk})
+        self.assertIn(r.status_code, (302, 403, 404))
+        self.f.refresh_from_db()
+        self.assertEqual(self.f.empresa, self.errada)
