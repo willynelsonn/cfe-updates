@@ -238,8 +238,10 @@ if not DEBUG:
     LOGGING = {
         "version": 1,
         "disable_existing_loggers": False,
-        "handlers": {"arquivo": {"class": "logging.FileHandler", "filename": BASE_DIR / "folhaweb.log", "encoding": "utf-8"}},
-        "root": {"handlers": ["arquivo"], "level": "WARNING"},
+        # Console: aparece no painel de logs do Render (o disco da nuvem é apagado a cada publicação).
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "root": {"handlers": ["console"], "level": "WARNING"},
+        "loggers": {app: {"level": "INFO"} for app in ("config", "empresas", "pessoal", "folha", "esocial", "portal")},
     }
 
 # Cor do sistema usada quando o usuário ainda não escolheu outra no menu da conta.

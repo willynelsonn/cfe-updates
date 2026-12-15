@@ -1,4 +1,5 @@
 import base64
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -24,6 +25,8 @@ from portal.aprovacao import PedidoMixin
 from . import planilha
 from .forms import AfastamentoForm, CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm, JornadaForm
 from .models import Afastamento, Cargo, Dependente, Funcionario
+
+logger = logging.getLogger(__name__)
 
 
 class CargoListView(EmpresaRequiredMixin, CreateView):
@@ -172,7 +175,8 @@ class FuncionarioDetailView(EmpresaRequiredMixin, DetailView):
             from .mudanca import motivo_para_nao_mudar
 
             ctx["mudar_motivo"] = motivo_para_nao_mudar(self.object)
-            ctx["outras_empresas"] = Empresa.objects.exclude(pk=self.object.empresa_id).order_by("razao_social")
+            ctx["outras_empresas"] = Empresa.objects.filter(ativa=True, situacao="ativa").exclude(
+                pk=self.object.empresa_id).order_by("razao_social")
         hoje = timezone.localdate()
         fim = self.object.data_desligamento or hoje
         dias = (fim - self.object.data_admissao).days
@@ -244,12 +248,18 @@ def mudar_empresa(request, pk):
     if not eh_escritorio(request.user):
         raise Http404
     f = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
-    destino = get_object_or_404(Empresa.objects.exclude(pk=f.empresa_id), pk=request.POST.get("empresa"))
+    escolhida = request.POST.get("empresa", "")
+    if not escolhida.isdigit():
+        raise Http404
+    # Só empresa liberada: as em análise vêm de cadastro aberto na internet.
+    destino = get_object_or_404(Empresa.objects.filter(ativa=True, situacao="ativa").exclude(pk=f.empresa_id), pk=escolhida)
     motivo = motivo_para_nao_mudar(f)
     if motivo:
         messages.error(request, motivo)
         return redirect("pessoal:detalhe", pk=f.pk)
+    origem = f.empresa_id
     apagados = mudar_de_empresa(f, destino)
+    logger.info("Funcionário %s mudado da empresa %s para %s por %s", f.pk, origem, destino.pk, request.user.pk)
     request.session["empresa_id"] = destino.pk
     request.session["empresa_escolhida"] = True
     aviso = f" Apagado da empresa anterior: {', '.join(apagados)}; calcule a folha de novo aqui." if apagados else ""

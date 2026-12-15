@@ -1,5 +1,7 @@
 """Entrada no site: bloqueio após tentativas erradas e recuperação de senha por e-mail."""
 
+import logging
+
 from django.urls import reverse
 from django.conf import settings
 from django.contrib.auth import views as auth_views
@@ -11,6 +13,7 @@ from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 
 PEDIDOS_DE_SENHA_POR_HORA = 5
+logger = logging.getLogger(__name__)
 
 
 def email_ligado() -> bool:
@@ -54,6 +57,7 @@ class LoginComBloqueioForm(AuthenticationForm):
         chaves = _chaves(self.request, usuario)
         limite = settings.LOGIN_TENTATIVAS_MAX
         if any(cache.get(c, 0) >= limite for c in chaves):
+            logger.warning("Login bloqueado: usuário %r, IP %s", usuario[:150], ip_do_cliente(self.request))
             raise ValidationError(
                 f"Muitas tentativas erradas. Aguarde {settings.LOGIN_BLOQUEIO_MINUTOS} minutos e tente de novo.",
                 code="bloqueado",
@@ -62,6 +66,7 @@ class LoginComBloqueioForm(AuthenticationForm):
             return super().clean()
         except ValidationError:
             segundos = settings.LOGIN_BLOQUEIO_MINUTOS * 60
+            logger.info("Login errado: usuário %r, IP %s", usuario[:150], ip_do_cliente(self.request))
             for c in chaves:
                 cache.set(c, cache.get(c, 0) + 1, segundos)
             raise

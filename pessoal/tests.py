@@ -306,6 +306,16 @@ class MudarDeEmpresaTest(TestCase):
         self.assertFalse(Holerite.objects.filter(funcionario=self.f).exists())
         self.assertRedirects(r, reverse("pessoal:detalhe", args=[self.f.pk]))
 
+    def test_so_muda_para_empresa_ativa_e_liberada(self):
+        self.certa.situacao, self.certa.ativa = "em_analise", False
+        self.certa.save()
+        self.assertNotContains(self.client.get(reverse("pessoal:detalhe", args=[self.f.pk])), "Empresa Certa LTDA")
+        r = self.client.post(reverse("pessoal:mudar_empresa", args=[self.f.pk]), {"empresa": self.certa.pk})
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(self.client.post(reverse("pessoal:mudar_empresa", args=[self.f.pk]), {"empresa": "abc"}).status_code, 404)
+        self.f.refresh_from_db()
+        self.assertEqual(self.f.empresa, self.errada)
+
     def test_trava_depois_de_ir_ao_esocial(self):
         Evento.objects.create(empresa=self.errada, tipo="S-2200", descricao="x", id_evento="ID1", funcionario=self.f,
                               xml="<x/>", status="aceito", ambiente=2)

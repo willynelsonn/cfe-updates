@@ -77,6 +77,19 @@ class BloqueioLoginTests(TestCase):
         self.assertRedirects(r, "/entrar/?next=/admin/", fetch_redirect_response=False)
 
 
+class AcessoNoAdminTests(TestCase):
+    def test_escritorio_ve_e_corta_o_acesso_da_cliente(self):
+        from empresas.models import Acesso, Empresa
+        emp = Empresa.objects.create(razao_social="Empresa Teste LTDA", tp_insc=1, nr_insc="11222333000181")
+        cliente = User.objects.create_user("cliente-teste", password="senha-forte-123")
+        acesso = Acesso.objects.create(usuario=cliente, empresa=emp, termos_versao="1")
+        self.client.force_login(User.objects.create_superuser("gestor-teste", "", "senha-forte-123"))
+        self.assertContains(self.client.get("/admin/empresas/acesso/"), "cliente-teste")
+        r = self.client.post(f"/admin/empresas/acesso/{acesso.pk}/delete/", {"post": "yes"})
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(Acesso.objects.exists())
+
+
 class ComandosServidorTests(TestCase):
     def test_dados_demo_nao_cria_usuario_com_senha_conhecida(self):
         call_command("dados_demo", stdout=StringIO())
