@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from empresas.validators import sem_formula
 from pessoal.models import Dependente, Funcionario
 
 from . import calculo as c
@@ -103,7 +104,7 @@ def formatar(valor, tipo: str, planilha: bool = False) -> str:
         return str(valor)
     if tipo == "data" and isinstance(valor, date):
         return f"{valor:%d/%m/%Y}"
-    return str(valor)
+    return sem_formula(str(valor)) if planilha else str(valor)
 
 
 def para_csv(rel: Relatorio, empresa) -> bytes:

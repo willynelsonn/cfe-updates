@@ -33,7 +33,8 @@ SECRET_KEY = os.environ.get(
     # Chave apenas para desenvolvimento. Em produção, defina FOLHA_SECRET_KEY.
     "dev-insegura-troque-em-producao-0123456789abcdefghijklmnopqrstuvwxyz",
 )
-DEBUG = env_bool("FOLHA_DEBUG", True)
+# Desligado se a variável faltar: o FolhaWeb.bat liga para uso local.
+DEBUG = env_bool("FOLHA_DEBUG", False)
 # Pensão alimentícia automática na folha mensal. Desligada até o escritório validar com folha real.
 FOLHA_PENSAO = env_bool("FOLHA_PENSAO", False)
 # Média de variáveis por horas (Súmula 347 TST), rubricas marcadas e período de cada verba na rescisão.
@@ -235,6 +236,9 @@ if not DEBUG:
     SECURE_REFERRER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"
     SECURE_HSTS_SECONDS = int(os.environ.get("FOLHA_HSTS_SEGUNDOS", "0"))
+    # Manda http para https. A checagem de saúde do Render (/entrar/) fica de fora, porque chega sem o aviso do proxy.
+    SECURE_SSL_REDIRECT = env_bool("FOLHA_HTTPS_SEMPRE", False)
+    SECURE_REDIRECT_EXEMPT = [r"^entrar/$"]
     LOGGING = {
         "version": 1,
         "disable_existing_loggers": False,

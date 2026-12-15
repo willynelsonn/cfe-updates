@@ -15,7 +15,7 @@ from empresas.models import Acesso, Convite, Empresa
 from empresas.validators import formatar_cnpj
 
 from .avisos import cadastro_novo
-from .forms import TERMOS_VERSAO, CadastroForm, ConviteForm
+from .forms import NEUTRA, TERMOS_VERSAO, CadastroForm, ConviteForm
 
 
 @login_required
@@ -76,7 +76,7 @@ def cadastro(request):
         try:
             usuario = _criar_cadastro(form.cleaned_data, form.dados_cnpj)
         except IntegrityError:  # outro cadastro igual entrou no mesmo instante
-            form.add_error(None, "Esse e-mail ou essa empresa já tem cadastro. Fale com o escritório.")
+            form.add_error(None, NEUTRA)
         else:
             login(request, usuario)
             return redirect("portal:inicio")

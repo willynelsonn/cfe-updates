@@ -53,6 +53,9 @@ class ConviteForm(DonaForm):
     pass
 
 
+NEUTRA = "Não deu para concluir o cadastro com esses dados. Se a empresa já é cliente, fale com o escritório."
+
+
 class CadastroForm(DonaForm):
     celular = forms.CharField(label="Seu celular com DDD", max_length=20,
                               widget=forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel"}))
@@ -69,8 +72,15 @@ class CadastroForm(DonaForm):
         validar_cnpj(self.cleaned_data["cnpj"])
         cnpj = normalizar_cnpj(self.cleaned_data["cnpj"])
         if Empresa.objects.filter(nr_insc=cnpj).exists():
-            raise ValidationError("Essa empresa já tem cadastro. Fale com o escritório.")
+            raise ValidationError(NEUTRA)
         return cnpj
+
+    def clean_email(self):
+        # Cadastro aberto na internet: a mesma mensagem para e-mail e empresa, sem dizer quem já é cliente.
+        try:
+            return super().clean_email()
+        except ValidationError:
+            raise ValidationError(NEUTRA) from None
 
     def clean(self):
         d = super().clean()

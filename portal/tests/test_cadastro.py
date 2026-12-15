@@ -13,6 +13,7 @@ from folha.tests.fabrica import empresa
 from portal.forms import TERMOS_VERSAO
 
 CNPJ = "12.345.678/0001-95"
+NEUTRA = "Não deu para concluir o cadastro com esses dados"
 DA_BRASILAPI = {"razao_social": "Doces da Ana LTDA", "nome_fantasia": "Doces da Ana", "cnae": "1091102",
                 "municipio": "CUIABA", "uf": "MT"}
 
@@ -57,14 +58,21 @@ class CadastroTests(TestCase):
         for cnpj in (CNPJ, "12345678000195"):
             with self.subTest(cnpj=cnpj):
                 r = self.client.post("/cadastro/", dados(cnpj=cnpj))
-                self.assertContains(r, "Essa empresa já tem cadastro")
+                self.assertContains(r, NEUTRA)
+                self.assertNotContains(r, "já tem cadastro")
                 self.assertNotContains(r, existente.razao_social)
         self._nada_criado(empresas=1)
+
+    def test_email_ja_existe_da_a_mesma_mensagem_neutra(self, _consulta):
+        User.objects.create_user("ana@exemplo.com", "ana@exemplo.com", "x")
+        r = self.client.post("/cadastro/", dados())
+        self.assertContains(r, NEUTRA)
+        self.assertNotContains(r, "Já existe uma conta")
 
     def test_email_ja_usado(self, _consulta):
         User.objects.create_user("ana@exemplo.com", email="ana@exemplo.com", password="x")
         r = self.client.post("/cadastro/", dados(email="ANA@exemplo.com"))
-        self.assertContains(r, "Já existe uma conta com esse e-mail")
+        self.assertContains(r, NEUTRA)
         self._nada_criado(usuarios=1)
 
     def test_cpf_e_cnpj_invalidos(self, _consulta):

@@ -10,6 +10,8 @@ import json
 import zipfile
 
 from django.db import models
+
+from .validators import sem_formula
 from django.utils import timezone
 
 SEM_FOLHA = {"certificado", "certificado_senha_cifrada", "pdf", "arquivo", "xml", "xml_assinado", "xml_envio",
@@ -54,7 +56,7 @@ def _celula(valor):
         return json.dumps(valor, ensure_ascii=False, default=str)
     if isinstance(valor, bool):
         return "sim" if valor else "não"
-    return str(valor)
+    return sem_formula(valor) if isinstance(valor, str) else str(valor)
 
 
 def _csv(queryset) -> bytes:

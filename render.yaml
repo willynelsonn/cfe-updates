@@ -21,6 +21,10 @@ services:
         value: ".onrender.com"
       - key: FOLHA_CSRF_TRUSTED_ORIGINS
         value: "https://*.onrender.com"
+      - key: FOLHA_HTTPS_SEMPRE
+        value: "true"
+      - key: FOLHA_HSTS_SEGUNDOS
+        value: "31536000"
       - key: FOLHA_COR_PADRAO
         value: grafite
       # Endereço do banco no Supabase: Project Settings > Database > Connection string > URI,

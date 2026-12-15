@@ -64,3 +64,8 @@ def formatar_cpf(cpf: str) -> str:
 def formatar_cnpj(cnpj: str) -> str:
     c = normalizar_cnpj(cnpj)
     return f"{c[:2]}.{c[2:5]}.{c[5:8]}/{c[8:12]}-{c[12:]}" if len(c) == 14 else cnpj
+
+
+def sem_formula(texto: str) -> str:
+    """Texto de planilha exportada: o que começa com = + - @ ganha apóstrofo para o Excel não executar como fórmula."""
+    return "'" + texto if texto[:1] in ("=", "+", "-", "@") else texto
