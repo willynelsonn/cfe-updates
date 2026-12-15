@@ -32,7 +32,7 @@ class HoleritesNoPortalTests(TestCase):
     def test_abre_os_holerites_da_folha_fechada(self):
         self.client.force_login(self.usuaria)
         r = self.client.get(reverse("portal:holerites_mes", args=[self.fechada.pk]))
-        self.assertContains(r, "Recibo de pagamento")
+        self.assertContains(r, "Recibo de Pagamento de Salário")
         self.assertEqual(self.client.get(reverse("portal:holerites_mes", args=[self.aberta.pk])).status_code, 404)
 
     def test_dona_de_outra_empresa_nao_ve(self):

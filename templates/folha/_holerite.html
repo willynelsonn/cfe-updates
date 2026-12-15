@@ -1,21 +1,39 @@
+{# Recibo no modelo de mercado: duas vias na mesma A4 (empregador e empregado), quadros com grade. #}
+<div class="holerite-folha">
+{% for via in "12" %}
 <div class="holerite">
-  <div class="cab">
-    <div><strong>{{ h.competencia.empresa.razao_social }}</strong><br>CNPJ {{ h.competencia.empresa.nr_insc_formatado }}</div>
-    <div class="direita"><strong>{% if h.tipo == "folha" %}Recibo de pagamento de salário{% else %}{{ h.get_tipo_display }}{% endif %}</strong><br>Competência {{ h.competencia }} · pago em {{ h.data_pagamento|date:"d/m/Y" }}</div>
-  </div>
-  <p>{{ h.funcionario.matricula }} — <strong>{{ h.funcionario.nome }}</strong> · CPF {{ h.funcionario.cpf_formatado }}<br>
-  {{ h.funcionario.cargo.nome }} (CBO {{ h.funcionario.cargo.cbo }}) · Admissão {{ h.funcionario.data_admissao|date:"d/m/Y" }}</p>
-  <table>
-    <thead><tr><th>Cód.</th><th>Descrição</th><th class="num">Ref.</th><th class="num">Proventos</th><th class="num">Descontos</th></tr></thead>
+  <table class="rq rq-cab">
+    <tr>
+      <td class="rq-empresa"><strong>{{ h.competencia.empresa.razao_social }}</strong><br>CNPJ {{ h.competencia.empresa.nr_insc_formatado }}{% if h.competencia.empresa.endereco %}<br>{{ h.competencia.empresa.endereco }}{% endif %}</td>
+      <td class="rq-titulo"><strong>{% if h.tipo == "folha" %}Recibo de Pagamento de Salário{% else %}{{ h.get_tipo_display }}{% endif %}</strong><br>Referência: {{ h.competencia }}<br><span class="rq-via">{% if forloop.first %}Via do empregador{% else %}Via do empregado{% endif %}</span></td>
+    </tr>
+  </table>
+  <table class="rq rq-func">
+    <tr><th>Código</th><th>Nome do funcionário</th><th>CBO</th><th>Função</th><th>Admissão</th><th>CPF</th></tr>
+    <tr><td>{{ h.funcionario.matricula }}</td><td><strong>{{ h.funcionario.nome }}</strong></td><td>{{ h.funcionario.cargo.cbo }}</td><td>{{ h.funcionario.cargo.nome }}</td><td>{{ h.funcionario.data_admissao|date:"d/m/Y" }}</td><td>{{ h.funcionario.cpf_formatado }}</td></tr>
+  </table>
+  <table class="rq rq-itens">
+    <thead><tr><th>Código</th><th>Descrição</th><th class="num">Referência</th><th class="num">Vencimentos</th><th class="num">Descontos</th></tr></thead>
     <tbody>
       {% for i in proventos %}<tr><td>{{ i.rubrica.codigo }}</td><td>{{ i.rubrica.descricao }}</td><td class="num">{{ i.referencia|default_if_none:"" }}</td><td class="num">{{ i.valor|floatformat:"2g" }}</td><td></td></tr>{% endfor %}
       {% for i in descontos %}<tr><td>{{ i.rubrica.codigo }}</td><td>{{ i.rubrica.descricao }}</td><td class="num">{{ i.referencia|default_if_none:"" }}</td><td></td><td class="num">{{ i.valor|floatformat:"2g" }}</td></tr>{% endfor %}
+      <tr class="rq-sobra"><td></td><td></td><td></td><td></td><td></td></tr>
     </tbody>
     <tfoot>
-      <tr><th colspan="3" class="direita">Totais</th><th class="num">{{ h.total_proventos|floatformat:"2g" }}</th><th class="num">{{ h.total_descontos|floatformat:"2g" }}</th></tr>
-      <tr><th colspan="4" class="direita">Valor líquido</th><th class="num">R$ {{ h.liquido|floatformat:"2g" }}</th></tr>
+      <tr><td colspan="3" class="rq-pagto">Pago em {{ h.data_pagamento|date:"d/m/Y" }}</td><td class="num"><small>Total de Vencimentos</small><br><strong>{{ h.total_proventos|floatformat:"2g" }}</strong></td><td class="num"><small>Total de Descontos</small><br><strong>{{ h.total_descontos|floatformat:"2g" }}</strong></td></tr>
+      <tr class="rq-liquido"><td colspan="3"></td><td class="num" colspan="2"><small>Valor Líquido</small> <strong>R$ {{ h.liquido|floatformat:"2g" }}</strong></td></tr>
     </tfoot>
   </table>
-  <p class="muted" style="font-size:12px">Salário-base {{ h.salario_contratual|floatformat:"2g" }} · Base INSS {{ h.base_inss|floatformat:"2g" }} · Base FGTS {{ h.base_fgts|floatformat:"2g" }} · FGTS do mês {{ h.valor_fgts|floatformat:"2g" }} · Base IRRF {{ h.base_irrf|floatformat:"2g" }}{% if h.reducao_irrf %} · Redução IRRF (Lei 15.270/2025) {{ h.reducao_irrf|floatformat:"2g" }}{% endif %}</p>
-  <p style="margin-top:28px">Declaro ter recebido a importância líquida discriminada neste recibo.<br><br>____/____/______ &nbsp;&nbsp;&nbsp; ______________________________________ Assinatura</p>
+  <table class="rq rq-bases">
+    <tr><th>Salário Base</th><th>Sal. Contr. INSS</th><th>Base Cálc. FGTS</th><th>F.G.T.S. do Mês</th><th>Base Cálc. IRRF</th><th>Faixa IRRF</th></tr>
+    <tr><td>{{ h.salario_contratual|floatformat:"2g" }}</td><td>{{ h.base_inss|floatformat:"2g" }}</td><td>{{ h.base_fgts|floatformat:"2g" }}</td><td>{{ h.valor_fgts|floatformat:"2g" }}</td><td>{{ h.base_irrf|floatformat:"2g" }}</td><td>{% if h.memoria.irrf.aliquota %}{{ h.memoria.irrf.aliquota|floatformat:"2" }}%{% else %}0,00%{% endif %}</td></tr>
+  </table>
+  {% if h.reducao_irrf %}<p class="rq-nota">Redução do IRRF (Lei 15.270/2025): {{ h.reducao_irrf|floatformat:"2g" }}</p>{% endif %}
+  <table class="rq rq-assina">
+    <tr><td colspan="2">Declaro ter recebido a importância líquida discriminada neste recibo.</td></tr>
+    <tr><td class="rq-linha">____/____/______<br><small>Data</small></td><td class="rq-linha">______________________________________________<br><small>Assinatura do funcionário</small></td></tr>
+  </table>
+</div>
+{% if forloop.first %}<div class="rq-corte">corte aqui</div>{% endif %}
+{% endfor %}
 </div>
