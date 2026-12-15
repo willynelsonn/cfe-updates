@@ -223,8 +223,9 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 # Bloqueio de tentativas de login (por usuário e por IP)
 LOGIN_TENTATIVAS_MAX = int(os.environ.get("FOLHA_LOGIN_TENTATIVAS", "5"))
-# Teto de anexos mandados pela cliente (em MB): total da empresa em análise e total por dia da empresa ativa.
-ANEXOS_TETO_EM_ANALISE = int(os.environ.get("FOLHA_ANEXOS_MB_EM_ANALISE", "20")) * 1024 * 1024
+# Teto de anexos mandados pela cliente (em MB): total somado de todas as empresas ainda não liberadas,
+# e total por dia de cada empresa ativa.
+ANEXOS_TETO_EM_ANALISE = int(os.environ.get("FOLHA_ANEXOS_MB_EM_ANALISE", "50")) * 1024 * 1024
 ANEXOS_TETO_DIA = int(os.environ.get("FOLHA_ANEXOS_MB_DIA", "50")) * 1024 * 1024
 LOGIN_BLOQUEIO_MINUTOS = int(os.environ.get("FOLHA_LOGIN_BLOQUEIO_MIN", "15"))
 

@@ -60,6 +60,7 @@ class CadastroTests(TestCase):
                 r = self.client.post("/cadastro/", dados(cnpj=cnpj))
                 self.assertContains(r, NEUTRA)
                 self.assertNotContains(r, "já tem cadastro")
+                self.assertNotContains(r, "campo tem-erro")  # nenhum campo marcado: não revela qual já existe
                 self.assertNotContains(r, existente.razao_social)
         self._nada_criado(empresas=1)
 
@@ -68,6 +69,7 @@ class CadastroTests(TestCase):
         r = self.client.post("/cadastro/", dados())
         self.assertContains(r, NEUTRA)
         self.assertNotContains(r, "Já existe uma conta")
+        self.assertNotContains(r, "campo tem-erro")
 
     def test_email_ja_usado(self, _consulta):
         User.objects.create_user("ana@exemplo.com", email="ana@exemplo.com", password="x")

@@ -93,6 +93,18 @@ class PedidosDonaTests(TestCase):
         self.assertContains(r, "limite de arquivos")
         self.assertEqual(p.anexos.count(), 1)
 
+    @override_settings(ANEXOS_TETO_EM_ANALISE=30)
+    def test_teto_das_empresas_em_analise_e_somado(self):
+        for e in (self.a, self.b):
+            e.situacao, e.ativa = "em_analise", False
+            e.save()
+        dados = {"assunto": "outro"}
+        self.client.post("/cliente/pedidos/novo/documento/", {**dados, "arquivo": SimpleUploadedFile("a.pdf", PDF)})
+        self.client.force_login(self.dona_b)
+        r = self.client.post("/cliente/pedidos/novo/documento/", {**dados, "arquivo": SimpleUploadedFile("b.pdf", PDF * 2)})
+        self.assertContains(r, "limite de arquivos")
+        self.assertEqual(Pedido.objects.count(), 1)
+
     @override_settings(ANEXOS_TETO_DIA=30)
     def test_empresa_ativa_tem_teto_por_dia(self):
         dados = {"assunto": "outro"}

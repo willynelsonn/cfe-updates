@@ -46,7 +46,7 @@ O usuário sempre pediu **"crie o PR e faça o merge"** ao fim de cada etapa.
 - O Python e o Git já estavam instalados. O instalador do Git tentou atualizar e travou com processos
   "bash" abertos; a orientação foi cancelar, porque o Git já funcionava.
 - Rodou o `FolhaWeb.bat` com sucesso: o servidor de desenvolvimento subiu em `http://127.0.0.1:8000`.
-- Criou o superusuário **`willysonoliveira`** com `manage.py createsuperuser`. Recebeu o aviso de senha
+- Criou o superusuário **`<usuário do gestor>`** com `manage.py createsuperuser`. Recebeu o aviso de senha
   fraca e a orientação de usar 8+ caracteres com letras e números; o resultado foi "Superuser created
   successfully".
 - Depois disse que "não abriu o site". Causa provável: a janela do `FolhaWeb.bat` tinha sido fechada.
@@ -144,7 +144,7 @@ Funcionalidades (detalhe na tabela do README):
    - cria o atalho e abre o navegador.
 
    Ele força `FOLHA_DEBUG=true` e usa o `runserver` em `127.0.0.1:8000`.
-2. Entrar com o usuário `willysonoliveira`.
+2. Entrar com o usuário `<usuário do gestor>`.
 3. A janela preta precisa ficar aberta enquanto o sistema é usado.
 4. Para criar outro usuário: `cd $HOME\Documents\cfe-updates` e `.venv\Scripts\python.exe manage.py createsuperuser`.
 5. Dados de teste (opcional): `.venv\Scripts\python.exe manage.py dados_demo` cria a "Padaria Pão

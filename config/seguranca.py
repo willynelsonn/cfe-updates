@@ -30,12 +30,9 @@ def destino_seguro(request, padrao: str) -> str:
 
 
 def ip_do_cliente(request) -> str:
-    # Só atrás do Cloudflare Tunnel (conexão vinda de 127.0.0.1) o IP real vem da Cloudflare.
-    # Na nuvem o Waitress já põe o IP do visitante no REMOTE_ADDR, e o CF-Connecting-IP seria forjável.
-    remoto = (request.META.get("REMOTE_ADDR") or "?").strip()
-    if remoto == "127.0.0.1":
-        return (request.META.get("HTTP_CF_CONNECTING_IP") or remoto).strip()
-    return remoto
+    # Atrás do Cloudflare Tunnel e no Render (que também passa pela Cloudflare) o IP real vem da Cloudflare,
+    # que sobrescreve este cabeçalho; o REMOTE_ADDR seria o da borda, igual para todo mundo.
+    return (request.META.get("HTTP_CF_CONNECTING_IP") or request.META.get("REMOTE_ADDR") or "?").strip()
 
 
 def _chaves(request, usuario: str) -> list[str]:

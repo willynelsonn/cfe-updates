@@ -24,7 +24,7 @@ Sistema de folha de pagamento (departamento pessoal).
 ## Como rodar no meu PC
 - Dê dois cliques no `FolhaWeb.bat` (ou no atalho da Área de Trabalho).
 - **Endereço:** `http://127.0.0.1:8000`
-- **Usuário:** `willysonoliveira`
+- **Usuário:** `<usuário do gestor>`
 
 ## Nuvem (pedido atual): Render + Supabase
 O código está pronto:
@@ -43,7 +43,7 @@ O código está pronto:
    - Vá em New + › Blueprint › `cfe-updates`.
    - Preencha:
      - `FOLHA_DATABASE_URL`
-     - `DJANGO_SUPERUSER_USERNAME=willysonoliveira`
+     - `DJANGO_SUPERUSER_USERNAME=<usuário do gestor>`
      - `DJANGO_SUPERUSER_PASSWORD`
    - Clique em **Apply**.
 

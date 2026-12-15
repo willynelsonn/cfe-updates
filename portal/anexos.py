@@ -22,19 +22,23 @@ def tipo_do_arquivo(arquivo) -> str:
 
 
 def conferir_teto(empresa, arquivo):
-    """Teto de anexos da cliente: empresa em análise tem um total; empresa ativa, um total por dia."""
+    """Teto de anexos da cliente: empresa ativa tem um total por dia; as não liberadas dividem um total só.
+
+    O total é somado entre todas as empresas não liberadas: cadastro aberto deixa criar várias, e cada uma com o
+    próprio teto ainda encheria o banco.
+    """
     from django.conf import settings
     from django.db.models import Sum
     from django.utils import timezone
 
     from .models import Anexo
 
-    anexos = Anexo.objects.filter(pedido__empresa=empresa)
     if empresa.situacao == "ativa":
         teto = settings.ANEXOS_TETO_DIA
-        anexos = anexos.filter(criado_em__date=timezone.localdate())
+        anexos = Anexo.objects.filter(pedido__empresa=empresa, criado_em__date=timezone.localdate())
     else:
         teto = settings.ANEXOS_TETO_EM_ANALISE
+        anexos = Anexo.objects.exclude(pedido__empresa__situacao="ativa")
     usado = anexos.aggregate(t=Sum("tamanho"))["t"] or 0
     if usado + arquivo.size > teto:
         raise ValidationError("A empresa chegou ao limite de arquivos enviados. Fale com o escritório.")

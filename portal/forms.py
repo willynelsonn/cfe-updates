@@ -71,19 +71,18 @@ class CadastroForm(DonaForm):
     def clean_cnpj(self):
         validar_cnpj(self.cleaned_data["cnpj"])
         cnpj = normalizar_cnpj(self.cleaned_data["cnpj"])
-        if Empresa.objects.filter(nr_insc=cnpj).exists():
-            raise ValidationError(NEUTRA)
         return cnpj
 
     def clean_email(self):
-        # Cadastro aberto na internet: a mesma mensagem para e-mail e empresa, sem dizer quem já é cliente.
-        try:
-            return super().clean_email()
-        except ValidationError:
-            raise ValidationError(NEUTRA) from None
+        return self.cleaned_data["email"].strip().lower()  # se já existe, o clean() responde sem dizer qual campo
 
     def clean(self):
         d = super().clean()
+        # Cadastro aberto na internet: a mesma mensagem, solta do campo, sem dizer se o e-mail ou a empresa já é cliente.
+        email, cnpj = d.get("email"), d.get("cnpj")
+        if (email and User.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists()) or (
+                cnpj and Empresa.objects.filter(nr_insc=cnpj).exists()):
+            self.add_error(None, NEUTRA)
         if not self.errors:  # só consulta a Receita com o resto certo
             self.dados_cnpj = consultar_cnpj(d["cnpj"]) or {}
             if not (self.dados_cnpj.get("razao_social") or d.get("razao_social", "").strip()):

@@ -63,15 +63,6 @@ class BloqueioLoginTests(TestCase):
         r = self.entrar("ana", "senha-forte-123", ip="198.51.100.4")
         self.assertContains(r, "Muitas tentativas erradas")
 
-    def test_cabecalho_de_ip_forjado_nao_escapa_do_bloqueio(self):
-        # Fora do túnel (Render), o IP vale o da conexão; o CF-Connecting-IP vem do próprio visitante.
-        for i in range(3):
-            self.client.post("/entrar/", {"username": f"x{i}", "password": "e"},
-                             REMOTE_ADDR="203.0.113.50", HTTP_CF_CONNECTING_IP=f"10.0.0.{i}")
-        r = self.client.post("/entrar/", {"username": "bruno", "password": "outra-senha-456"},
-                             REMOTE_ADDR="203.0.113.50", HTTP_CF_CONNECTING_IP="10.0.0.99")
-        self.assertContains(r, "Muitas tentativas erradas")
-
     def test_login_do_admin_passa_pela_tela_com_bloqueio(self):
         r = self.client.get("/admin/login/")
         self.assertRedirects(r, "/entrar/?next=/admin/", fetch_redirect_response=False)
