@@ -303,3 +303,22 @@ class Preferencia(models.Model):
 
     def __str__(self):
         return f"Preferências de {self.usuario}"
+
+
+class SegundaEtapa(models.Model):
+    """Código do aplicativo autenticador (TOTP) para quem é do escritório. Excluir a linha desliga para a pessoa."""
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="segunda_etapa")
+    segredo_cifrado = models.TextField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "código do celular"
+        verbose_name_plural = "códigos do celular"
+
+    @property
+    def segredo(self) -> str:
+        return decifrar(self.segredo_cifrado)
+
+    def __str__(self):
+        return f"Código do celular de {self.usuario}"

@@ -33,6 +33,8 @@ SECRET_KEY = os.environ.get(
     # Chave apenas para desenvolvimento. Em produção, defina FOLHA_SECRET_KEY.
     "dev-insegura-troque-em-producao-0123456789abcdefghijklmnopqrstuvwxyz",
 )
+# Código do celular (aplicativo autenticador) no login do escritório. Desligado até validar.
+FOLHA_DOIS_FATORES = env_bool("FOLHA_DOIS_FATORES", False)
 # Desligado se a variável faltar: o FolhaWeb.bat liga para uso local.
 DEBUG = env_bool("FOLHA_DEBUG", False)
 # Pensão alimentícia automática na folha mensal. Desligada até o escritório validar com folha real.

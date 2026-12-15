@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Acesso, Empresa
+from .models import Acesso, Empresa, SegundaEtapa
 
 
 @admin.register(Empresa)
@@ -18,3 +18,11 @@ class AcessoAdmin(admin.ModelAdmin):
     list_filter = ["empresa"]
     search_fields = ["usuario__username", "usuario__email", "empresa__razao_social"]
     readonly_fields = ["termos_versao", "termos_aceitos_em", "criado_em"]
+
+
+@admin.register(SegundaEtapa)
+class SegundaEtapaAdmin(admin.ModelAdmin):
+    """Celular perdido: excluir a linha desliga o código da pessoa (ela cadastra de novo depois)."""
+
+    list_display = ["usuario", "criado_em"]
+    exclude = ["segredo_cifrado"]

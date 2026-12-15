@@ -3,12 +3,15 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from . import dois_fatores
 from .seguranca import LoginView, PedirSenhaView
 from .views import AlterarSenhaView, dashboard, salvar_preferencias
 
 urlpatterns = [
     path("", dashboard, name="dashboard"),
     path("entrar/", LoginView.as_view(), name="login"),
+    path("entrar/codigo/", dois_fatores.entrar_codigo, name="login_codigo"),
+    path("conta/codigo/", dois_fatores.configurar, name="conta_codigo"),
     path("sair/", auth_views.LogoutView.as_view(), name="logout"),
     path("conta/senha/", AlterarSenhaView.as_view(), name="alterar_senha"),
     path("senha/", PedirSenhaView.as_view(), name="password_reset"),

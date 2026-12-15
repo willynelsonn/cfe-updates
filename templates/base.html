@@ -96,6 +96,7 @@
             <div class="dica" style="margin-bottom:12px">{% if escritorio %}Escritório{% else %}{{ empresa_ativa|default:"" }}{% endif %}</div>
             {% include "_preferencias.html" %}
             <a class="btn pequeno" href="{% url 'alterar_senha' %}" style="margin-bottom:8px">{% icone "escudo" "sm" %} Alterar senha</a>
+            {% if escritorio %}<a class="btn pequeno" href="{% url 'conta_codigo' %}" style="margin-bottom:8px">{% icone "escudo" "sm" %} Código do celular</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn pequeno" type="submit">{% icone "sair" "sm" %} Sair</button></form>
           </div>
         </div>

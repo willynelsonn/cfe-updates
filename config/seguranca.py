@@ -78,12 +78,22 @@ class LoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def form_valid(self, form):
-        cache.delete_many(_chaves(self.request, form.data.get("username", "")))
+        from .dois_fatores import destino_depois_da_senha
+
+        cache.delete_many(_chaves(self.request, (form.cleaned_data.get("username") or "").strip()))
+        if codigo := destino_depois_da_senha(self, form.get_user()):
+            return redirect(codigo)  # a sessão só abre depois do código do celular
         return super().form_valid(form)
 
     def get_success_url(self):
+        from .dois_fatores import ligado_para
+        from empresas.models import SegundaEtapa
+
         # O escritório começa escolhendo a empresa, como no Domínio; um link com ?next= continua valendo.
         destino = self.get_redirect_url()
+        if (self.request.method == "POST" and ligado_para(self.request.user)
+                and not SegundaEtapa.objects.filter(usuario=self.request.user).exists()):
+            return reverse("conta_codigo")  # com a chave ligada, quem é do escritório cadastra o celular primeiro
         if self.request.method == "POST" and self.request.user.is_staff and destino in ("", "/"):
             return reverse("empresas:lista")
         return destino or super().get_success_url()
