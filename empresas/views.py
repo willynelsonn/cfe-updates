@@ -6,7 +6,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import ValidationError
-from django.core.files.base import ContentFile
 from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import transaction
@@ -123,8 +122,7 @@ def certificado(request, pk):
         cert = form.cleaned_data["certificado"]
         if empresa.certificado:
             empresa.certificado.delete(save=False)
-        empresa.certificado.save(form.cleaned_data["arquivo"].name, ContentFile(form.cleaned_data["arquivo"].read()),
-                                 save=False)
+        empresa.guardar_certificado(form.cleaned_data["arquivo"].name, form.cleaned_data["arquivo"].read())
         empresa.definir_senha_certificado(form.cleaned_data["senha"])
         empresa.save()
         messages.success(request, f"Certificado de {cert.titular} salvo (válido até {cert.validade:%d/%m/%Y}).")

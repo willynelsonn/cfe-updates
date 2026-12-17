@@ -10,7 +10,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from .cripto import cifrar, decifrar
+from .cripto import cifrar, cifrar_bytes, decifrar, decifrar_bytes
 from .validators import cnpj_valido, formatar_cnpj, normalizar_cnpj, so_digitos
 
 
@@ -213,6 +213,23 @@ class Empresa(models.Model):
     @property
     def senha_certificado(self) -> str:
         return decifrar(self.certificado_senha_cifrada)
+
+    def guardar_certificado(self, nome: str, conteudo: bytes):
+        from django.core.files.base import ContentFile
+
+        self.certificado.save(nome, ContentFile(cifrar_bytes(conteudo)), save=False)
+
+    def bytes_do_certificado(self) -> bytes:
+        """O .pfx decifrado, só na memória. O guardado antes da cifra é cifrado aqui, no primeiro uso."""
+        with self.certificado.open("rb") as fh:
+            guardado = fh.read()
+        conteudo = decifrar_bytes(guardado)
+        if conteudo is guardado:
+            antigo = self.certificado.name
+            self.guardar_certificado(Path(antigo).name, conteudo)
+            self.save(update_fields=["certificado"])
+            self.certificado.storage.delete(antigo)  # só depois de o cifrado estar gravado
+        return conteudo
 
     @property
     def tem_certificado(self):

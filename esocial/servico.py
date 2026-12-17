@@ -347,8 +347,7 @@ def regerar(evento: Evento) -> Evento:
 def certificado_da_empresa(empresa) -> Certificado:
     if not empresa.tem_certificado:
         raise ErroESocial("Cadastre o certificado digital A1 (.pfx) e a senha na empresa.")
-    with empresa.certificado.open("rb") as fh:
-        return carregar_pfx(fh.read(), empresa.senha_certificado)
+    return carregar_pfx(empresa.bytes_do_certificado(), empresa.senha_certificado)
 
 
 def _assinar_evento(evento: Evento, cert: Certificado) -> etree._Element:
