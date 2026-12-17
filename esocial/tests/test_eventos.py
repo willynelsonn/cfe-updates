@@ -104,6 +104,20 @@ class GeracaoEventosTest(TestCase):
         self.assertEqual(sorted(s1210.depende), sorted([
             f"S-1200:2026-10:func:{self.func.pk}", f"S-1200:2026-11:func:{self.func.pk}"]))
 
+    def test_sem_tabela_do_ano_nao_fecha_nem_desliga(self):
+        # 2099: ano sem tabela legal cadastrada; o cálculo usa a última como prévia, mas nada vai ao eSocial.
+        comp = fabrica.competencia(self.emp, ano=2099, mes=1)
+        calcular_competencia(comp)
+        with self.assertRaisesMessage(ErroESocial, "Tabelas legais de 2099"):
+            fechar_competencia(comp)
+        comp.refresh_from_db()
+        self.assertEqual(comp.status, "calculada")
+        self.func.data_desligamento = date(2099, 1, 20)
+        self.func.motivo_desligamento = "02"
+        self.func.save()
+        with self.assertRaisesMessage(ErroESocial, "Tabelas legais de 2099"):
+            gerar_desligamento(self.func)
+
     def test_nao_fecha_com_pagamentos_de_folha_aberta(self):
         out = fabrica.competencia(self.emp)
         calcular_competencia(out)  # calculada, não fechada

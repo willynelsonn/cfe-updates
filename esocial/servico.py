@@ -24,6 +24,7 @@ from lxml import etree
 
 from empresas.models import Empresa
 from folha.models import Competencia, Ferias, Holerite, Rubrica, criar_rubricas_padrao
+from folha.tabelas import tabela_atualizada
 
 from . import xml_eventos as xe
 from .assinatura import Certificado, ErroCertificado, assinar, carregar_pfx
@@ -140,6 +141,13 @@ def gerar_admissao(funcionario) -> Evento:
     )
 
 
+def exigir_tabela_do_ano(ano: int):
+    """Sem a tabela legal do ano o cálculo é só prévia (usa a do ano anterior): nada vai ao eSocial."""
+    if not tabela_atualizada(ano):
+        raise ErroESocial(f"Tabelas legais de {ano} não cadastradas (salário mínimo, INSS, IRRF, salário-família). "
+                          "O cálculo é só prévia; o envio ao eSocial fica travado até a tabela do ano entrar no sistema.")
+
+
 def gerar_desligamento(funcionario) -> Evento:
     from folha.models import Rescisao
 
@@ -147,6 +155,7 @@ def gerar_desligamento(funcionario) -> Evento:
         raise ErroESocial(SOCIO_SEM_ESOCIAL)
     if not funcionario.data_desligamento or not funcionario.motivo_desligamento:
         raise ErroESocial("Informe a data e o motivo do desligamento no cadastro do funcionário.")
+    exigir_tabela_do_ano(funcionario.data_desligamento.year)
     resc = Rescisao.objects.filter(funcionario=funcionario).exclude(status="cancelada").first()
     if resc:
         sincronizar_tabelas(funcionario.empresa)  # rubricas de rescisão precisam estar no eSocial
@@ -231,6 +240,7 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     holerites = list(competencia.holerites.select_related("funcionario", "competencia"))
     if not holerites:
         raise ErroESocial("Nenhum holerite calculado nesta competência.")
+    exigir_tabela_do_ano(competencia.ano)
     from django.conf import settings
 
     if settings.FOLHA_AFASTAMENTOS and any((h.memoria or {}).get("afastamento") for h in holerites):
