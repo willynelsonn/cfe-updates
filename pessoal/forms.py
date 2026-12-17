@@ -52,8 +52,13 @@ class FuncionarioForm(forms.ModelForm):
     def clean_ferias_quitadas_ate(self):
         data = self.cleaned_data.get("ferias_quitadas_ate")
         admissao = self.cleaned_data.get("data_admissao")
-        if data and (data > timezone.localdate() or (admissao and data < admissao)):
-            raise forms.ValidationError("Use o fim de um período já gozado: entre a admissão e hoje.")
+        if data and admissao:
+            from folha.conformidade import periodos_aquisitivos
+
+            fins = [fim for _, fim in periodos_aquisitivos(admissao, min(data, timezone.localdate()))]
+            if data not in fins:
+                sugestao = f" (o último completo terminou em {fins[-1]:%d/%m/%Y})" if fins else ""
+                raise forms.ValidationError("Use o último dia de um período aquisitivo já completo" + sugestao + ".")
         return data
 
     def clean_matricula(self):
