@@ -21,6 +21,7 @@ urlpatterns = [
     path("lancamentos/<int:pk>/excluir/", views.excluir_lancamento, name="lancamento_excluir"),
     path("<int:pk>/calcular/", views.calcular, name="calcular"),
     path("<int:pk>/fechar/", views.fechar, name="fechar"),
+    path("<int:pk>/reabrir/", views.reabrir, name="reabrir"),
     path("<int:pk>/apurar/", views.apurar, name="apurar"),
     path("<int:pk>/holerites/", views.holerites_impressao, name="holerites_impressao"),
     path("<int:pk>/guias/", views.guias, name="guias"),

@@ -30,6 +30,7 @@ EVENTOS = {
     "S-2299": ("evtDeslig", 2),
     "S-1200": ("evtRemun", 3),
     "S-1210": ("evtPgtos", 3),
+    "S-1298": ("evtReabreEvPer", 3),
     "S-1299": ("evtFechaEvPer", 3),
 }
 
@@ -382,13 +383,13 @@ def s2299(funcionario, rescisao=None):
 # ---------------------------------------------------------------------------
 # Eventos periódicos
 # ---------------------------------------------------------------------------
-def s1200(competencia, funcionario, holerites):
+def s1200(competencia, funcionario, holerites, recibo=""):
     """Remuneração do trabalhador: um evento por trabalhador e período, com um dmDev por demonstrativo
     (folha mensal, recibo de férias, 1ª parcela do 13º) ou o 13º anual (indApuracao = 2)."""
     empresa = competencia.empresa
     f = funcionario
     id_evento, root, evt = _raiz("S-1200", empresa)
-    _ide_evento(evt, empresa, retif=1, apuracao=competencia.ind_apuracao, per_apur=competencia.per_apur)
+    _ide_evento(evt, empresa, retif=1, recibo=recibo, apuracao=competencia.ind_apuracao, per_apur=competencia.per_apur)
     _ide_empregador(evt, empresa)
     trab = sub(evt, "ideTrabalhador")
     sub(trab, "cpfTrab", f.cpf)
@@ -416,10 +417,10 @@ def s1200(competencia, funcionario, holerites):
     return id_evento, root
 
 
-def s1210(empresa, per_apur: str, cpf: str, holerites):
+def s1210(empresa, per_apur: str, cpf: str, holerites, recibo=""):
     """Pagamentos feitos no mês ``per_apur`` (regime de caixa) a um beneficiário."""
     id_evento, root, evt = _raiz("S-1210", empresa)
-    _ide_evento(evt, empresa, retif=1, per_apur=per_apur)
+    _ide_evento(evt, empresa, retif=1, recibo=recibo, per_apur=per_apur)
     _ide_empregador(evt, empresa)
     benef = sub(evt, "ideBenef")
     sub(benef, "cpfBenef", cpf)
@@ -452,6 +453,14 @@ def s1299(empresa, per_apur: str, tem_remun: bool, tem_pgtos: bool, transmitir_d
     sub(info, "evtInfoComplPer", "N")
     if transmitir_dctfweb or empresa.class_trib == "04":
         sub(info, "transDCTFWeb", "S")
+    return id_evento, root
+
+
+def s1298(empresa, per_apur: str, ind_apuracao: int = 1):
+    """Reabertura dos eventos periódicos: libera o período fechado (S-1299) para retificar."""
+    id_evento, root, evt = _raiz("S-1298", empresa)
+    _ide_evento(evt, empresa, apuracao=ind_apuracao, per_apur=per_apur)
+    _ide_empregador(evt, empresa)
     return id_evento, root
 
 

@@ -18,6 +18,7 @@ from esocial.servico import (
     ErroESocial,
     data_pagamento_padrao,
     fechar_competencia,
+    reabrir_competencia,
     gerar_desligamento,
     gerar_ferias,
     tentar_processar,
@@ -171,6 +172,7 @@ def competencia(request, pk):
         "tem_adiantamento": comp.lancamentos.filter(rubrica__codigo="9200").exists(),
         "rpa_ligado": settings.FOLHA_RPA,
         "importar_ligado": settings.FOLHA_IMPORTAR_LANCAMENTOS,
+        "reabrir_ligado": settings.FOLHA_REABRIR,
         "descontos_fixos": sum(
             1 for d in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa, rubrica__ativa=True)
             .select_related("funcionario")
@@ -490,6 +492,25 @@ def fechar(request, pk):
     form = FechamentoForm(request.POST)
     form.is_valid()
     _fechar_e_enviar(request, comp, form.cleaned_data.get("transmitir_dctfweb", False))
+    return redirect("folha:competencia", pk=pk)
+
+
+@login_required
+@require_POST
+def reabrir(request, pk):
+    """S-1298: reabre no eSocial a folha já fechada e aceita, para corrigir e mandar de novo."""
+    if not settings.FOLHA_REABRIR:
+        raise Http404
+    comp = _competencia(request, pk)
+    try:
+        reabrir_competencia(comp)
+    except ErroESocial as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f"Folha de {comp} reaberta. Corrija, calcule e feche de novo: o eSocial recebe "
+                                  "a reabertura primeiro e depois as retificações.")
+        if problema := tentar_processar(comp.empresa):
+            messages.warning(request, problema)
     return redirect("folha:competencia", pk=pk)
 
 

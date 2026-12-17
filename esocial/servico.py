@@ -90,6 +90,16 @@ def eventos_do_ambiente(empresa):
     return Evento.objects.filter(empresa=empresa, ambiente=empresa.ambiente_esocial)
 
 
+def _ultimo(empresa, chave: str):
+    return eventos_do_ambiente(empresa).filter(chave=chave).order_by("-criado_em", "-pk").first()
+
+
+def _recibo_aceito(empresa, chave: str) -> str:
+    """Recibo do último aceito com essa chave: o novo evento sai como retificação dele."""
+    ev = eventos_do_ambiente(empresa).filter(chave=chave, status="aceito").order_by("-criado_em", "-pk").first()
+    return ev.recibo if ev else ""
+
+
 def _ja_existe(empresa, chave: str) -> bool:
     return eventos_do_ambiente(empresa).filter(chave=chave, status__in=ATIVOS).exists()
 
@@ -279,6 +289,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
             )
 
     sincronizar_tabelas(empresa)  # garante S-1010 de rubricas novas
+    # Período reaberto (S-1298): as retificações só saem depois do aceite da reabertura.
+    reabertura = [c for c in [f"S-1298:{competencia.per_apur}"] if _ultimo(empresa, c)]
     eventos = []
     por_func: dict[int, list[Holerite]] = defaultdict(list)
     for h in holerites:
@@ -287,9 +299,11 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
         func = hs[0].funcionario
         rubricas = {i.rubrica for h in hs for i in h.itens.select_related("rubrica")}
         deps = _dep_admissao(func) + sorted(chave_s1010(r) for r in rubricas)
+        chave = chave_s1200(competencia, func)
         eventos.append(_registrar(
-            empresa, "S-1200", f"Remuneração {competencia} - {func.nome}", *xe.s1200(competencia, func, hs),
-            chave=chave_s1200(competencia, func), depende=deps,
+            empresa, "S-1200", f"Remuneração {competencia} - {func.nome}",
+            *xe.s1200(competencia, func, hs, recibo=_recibo_aceito(empresa, chave)),
+            chave=chave, depende=deps + reabertura,
             funcionario=func, competencia=competencia, per_apur=competencia.per_apur,
         ))
 
@@ -309,10 +323,11 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
             f"S-2299:func:{func.pk}" if getattr(h, "eh_rescisao", False) else chave_s1200(h.competencia, func)
             for h in hs
         })
-        id_evento, root = xe.s1210(empresa, competencia.per_apur, cpf, hs)
+        chave = f"S-1210:{competencia.per_apur}:cpf:{cpf}"
+        id_evento, root = xe.s1210(empresa, competencia.per_apur, cpf, hs, recibo=_recibo_aceito(empresa, chave))
         eventos.append(_registrar(
             empresa, "S-1210", f"Pagamentos de {competencia} - {func.nome}", id_evento, root,
-            chave=f"S-1210:{competencia.per_apur}:cpf:{cpf}", depende=deps,
+            chave=chave, depende=deps + reabertura,
             funcionario=func, competencia=competencia, per_apur=competencia.per_apur,
         ))
 
@@ -327,6 +342,28 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     competencia.status = "fechada"
     competencia.save(update_fields=["status"])
     return eventos
+
+
+@transaction.atomic
+def reabrir_competencia(competencia: Competencia) -> Evento:
+    """S-1298: reabre no eSocial o período já fechado e aceito; a folha volta a ficar aberta para
+    corrigir, calcular e fechar de novo (o S-1200 e o S-1210 saem como retificação)."""
+    if competencia.status != "fechada":
+        raise ErroESocial("Só dá para reabrir uma folha fechada.")
+    empresa = competencia.empresa
+    chave_fech = f"S-1299:{competencia.per_apur}"
+    fech = _ultimo(empresa, chave_fech)
+    if fech is None or fech.status != "aceito":
+        raise ErroESocial("O fechamento desta folha ainda não foi aceito pelo eSocial; não há o que reabrir.")
+    evento = _registrar(
+        empresa, "S-1298", f"Reabertura {competencia}", *xe.s1298(empresa, competencia.per_apur, competencia.ind_apuracao),
+        # Sem dependência: o aceite do S-1299 já foi conferido acima, e o S-1299 novo terá a mesma chave.
+        chave=f"S-1298:{competencia.per_apur}",
+        competencia=competencia, per_apur=competencia.per_apur,
+    )
+    competencia.status = "aberta"
+    competencia.save(update_fields=["status"])
+    return evento
 
 
 def regerar(evento: Evento) -> Evento:
@@ -382,7 +419,9 @@ def transmitir_pendentes(empresa, cert: Certificado | None = None) -> list[Lote]
     """Assina e envia os eventos da fila cujas dependências já foram aceitas (lotes de até 50)."""
     cert = cert or certificado_da_empresa(empresa)
     meus = eventos_do_ambiente(empresa)  # pendente gerado em testes nunca vai à produção (o XML diz tpAmb 2)
-    aceitas = set(meus.filter(status="aceito").values_list("chave", flat=True))
+    # Vale o último evento de cada chave: o aceite antigo não conta enquanto a retificação não for aceita.
+    ultimos = dict(meus.exclude(chave="").order_by("criado_em", "pk").values_list("chave", "status"))
+    aceitas = {chave for chave, status in ultimos.items() if status == "aceito"}
     prontos: dict[int, list[Evento]] = defaultdict(list)
     for ev in meus.filter(status="pendente").order_by("criado_em", "pk"):
         faltam = _dependencias_faltando(ev, aceitas)

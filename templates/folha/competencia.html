@@ -60,6 +60,13 @@
     <form method="post" action="{% url 'folha:gerar_guias' c.pk %}">{% csrf_token %}<button class="btn {% if etapa == 4 %}primario{% endif %}" data-ocupado="Gerando">Gerar guias</button></form>
   </div>
   {% endif %}
+  {% if escritorio and reabrir_ligado %}
+  <div class="acao">
+    <h3>Reabrir no eSocial</h3>
+    <p>Precisa corrigir esta folha depois de fechada? Reabre o mês no eSocial (S-1298). Ao fechar de novo, a remuneração e os pagamentos vão como retificação, e a DCTFWeb também é retificada.</p>
+    <form method="post" action="{% url 'folha:reabrir' c.pk %}" data-confirmar="Reabrir a folha de {{ c }} no eSocial? Depois será preciso calcular e fechar de novo.">{% csrf_token %}<button class="btn fantasma" data-ocupado="Reabrindo">Reabrir folha</button></form>
+  </div>
+  {% endif %}
   {% if ve_esocial %}
   <div class="acao">
     <h3>Acompanhar eSocial</h3>

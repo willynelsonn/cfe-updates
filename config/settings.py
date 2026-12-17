@@ -49,6 +49,7 @@ FOLHA_ESTAGIARIO = env_bool("FOLHA_ESTAGIARIO", False)
 FOLHA_RPA = env_bool("FOLHA_RPA", False)
 # Importar os lançamentos do mês por planilha: desligado até conferir com arquivo real de cliente.
 FOLHA_IMPORTAR_LANCAMENTOS = env_bool("FOLHA_IMPORTAR_LANCAMENTOS", False)
+FOLHA_REABRIR = env_bool("FOLHA_REABRIR", False)  # S-1298: reabrir folha fechada no eSocial
 # Feriados nos prazos (5º dia útil, vencimentos, pagamento de férias) e sugestão no DSR. Desligado até validar.
 FOLHA_FERIADOS = env_bool("FOLHA_FERIADOS", False)
 FOLHA_MEDIA_NOVA = env_bool("FOLHA_MEDIA_NOVA", True)  # ligada pelo dono em 11/12/2026
