@@ -19,7 +19,7 @@ from empresas.validators import sem_formula
 from pessoal.models import Dependente, Funcionario
 
 from . import calculo as c
-from .conformidade import _somar_meses, periodos_aquisitivos
+from .conformidade import _somar_meses, periodos_aquisitivos, periodos_resolvidos
 from .custo import aliquota_encargos
 from .models import Competencia, Ferias, Holerite, ItemHolerite, Rescisao, Rubrica
 from .servico import remuneracao_fixa, resumo_encargos, rubricas_por_papel
@@ -576,7 +576,7 @@ def provisao_ferias_13(empresa, f: Filtros) -> Relatorio:
         remun = remuneracao_fixa(fu, tab)
         avos13 = c.avos_13(f.ano, fu.data_admissao, None, ate_mes=base.month)
         prov13 = c.r2(remun * avos13 / 12)
-        usados = set(fu.ferias.exclude(status="cancelada").values_list("aquisitivo_inicio", flat=True))
+        usados = periodos_resolvidos(fu)
         completos = periodos_aquisitivos(fu.data_admissao, base)
         vencidas = sum(1 for ini, _ in completos if ini not in usados)
         inicio_atual = completos[-1][1] + timedelta(days=1) if completos else fu.data_admissao
@@ -614,7 +614,7 @@ def controle_ferias(empresa, f: Filtros) -> Relatorio:
     hoje = timezone.localdate()
     pendentes = []
     for fu in Funcionario.objects.filter(empresa=empresa, data_desligamento__isnull=True).order_by("nome"):
-        usados = set(fu.ferias.exclude(status="cancelada").values_list("aquisitivo_inicio", flat=True))
+        usados = periodos_resolvidos(fu)
         periodos = periodos_aquisitivos(fu.data_admissao, hoje)
         inicio_atual = periodos[-1][1] + timedelta(days=1) if periodos else fu.data_admissao
         periodos.append((inicio_atual, _somar_meses(inicio_atual, 12) - timedelta(days=1)))

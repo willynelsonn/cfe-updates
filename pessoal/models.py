@@ -121,6 +121,11 @@ class Funcionario(models.Model):
 
     # Contrato
     data_admissao = models.DateField("data de admissão")
+    ferias_quitadas_ate = models.DateField(
+        "férias quitadas até", null=True, blank=True,
+        help_text="Para quem veio de outro sistema: o fim do último período aquisitivo cujas férias já foram "
+                  "gozadas e pagas lá. Os períodos até essa data não contam como vencidos aqui.",
+    )
     categoria = models.CharField("categoria eSocial", max_length=3, choices=CATEGORIA, default="101")
     cargo = models.ForeignKey(Cargo, on_delete=models.PROTECT, related_name="funcionarios")
     salario = models.DecimalField("salário mensal", max_digits=12, decimal_places=2)

@@ -329,3 +329,14 @@ class MudarDeEmpresaTest(TestCase):
         self.assertIn(r.status_code, (302, 403, 404))
         self.f.refresh_from_db()
         self.assertEqual(self.f.empresa, self.errada)
+
+
+class FeriasQuitadasFormTest(TestCase):
+    def test_data_fora_do_contrato_e_recusada(self):
+        from pessoal.forms import FuncionarioForm
+
+        f = fabrica.funcionario(fabrica.empresa())
+        dados = {campo: v for campo, v in FuncionarioForm(instance=f).initial.items() if v is not None}
+        form = FuncionarioForm({**dados, "ferias_quitadas_ate": "2020-01-01"}, instance=f, empresa=f.empresa)
+        form.is_valid()
+        self.assertIn("ferias_quitadas_ate", form.errors)

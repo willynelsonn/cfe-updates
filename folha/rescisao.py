@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from . import calculo as c
-from .conformidade import _somar_meses, periodos_aquisitivos
+from .conformidade import _somar_meses, periodos_aquisitivos, periodos_resolvidos
 from .models import Holerite, ItemHolerite, Rescisao
 from .servico import media_variaveis, remuneracao_fixa, rubricas_por_papel
 from .tabelas import tabelas_do_ano
@@ -148,7 +148,7 @@ def calcular_rescisao(resc: Rescisao) -> Rescisao:
     memoria["avos_13"] = {"ate_desligamento": avos_real, "projecao_aviso": avos_proj}
 
     # Férias vencidas (períodos completos sem férias) — sempre devidas, inclusive na justa causa
-    tiradas = set(f.ferias.exclude(status="cancelada").values_list("aquisitivo_inicio", flat=True))
+    tiradas = periodos_resolvidos(f)
     periodos = periodos_aquisitivos(f.data_admissao, projetada)
     vencidas = []
     for ini, fim in periodos:

@@ -47,7 +47,14 @@ class FuncionarioForm(forms.ModelForm):
     class Meta:
         model = Funcionario
         exclude = ["empresa", "data_desligamento", "motivo_desligamento", "aviso_previo_indenizado"]
-        widgets = {"data_nascimento": DATA, "data_admissao": DATA, "data_termino": DATA}
+        widgets = {"data_nascimento": DATA, "data_admissao": DATA, "data_termino": DATA, "ferias_quitadas_ate": DATA}
+
+    def clean_ferias_quitadas_ate(self):
+        data = self.cleaned_data.get("ferias_quitadas_ate")
+        admissao = self.cleaned_data.get("data_admissao")
+        if data and (data > timezone.localdate() or (admissao and data < admissao)):
+            raise forms.ValidationError("Use o fim de um período já gozado: entre a admissão e hoje.")
+        return data
 
     def clean_matricula(self):
         matricula = self.cleaned_data["matricula"].strip()

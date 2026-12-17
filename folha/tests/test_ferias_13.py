@@ -172,6 +172,21 @@ class ConformidadeTest(TestCase):
         for a in alertas:
             self.assertTrue(a.base_legal)
 
+    def test_ferias_quitadas_em_outro_sistema_somem_dos_alertas_e_da_provisao(self):
+        from folha.relatorios import Filtros, controle_ferias, provisao_ferias_13
+
+        emp = fabrica.empresa()
+        f = fabrica.funcionario(emp, salario=D("3000"), data_admissao=date(2024, 1, 10))
+        f.ferias_quitadas_ate = date(2025, 1, 9)
+        f.save()
+        titulos = " | ".join(a.titulo for a in verificar(emp, hoje=date(2026, 11, 20)))
+        self.assertNotIn("férias vencidas", titulos)
+        filtros = Filtros(ano=2026, mes=11)
+        self.assertEqual(provisao_ferias_13(emp, filtros).secoes[0].linhas[0][5], 1)  # só 2025-2026; sem o campo seriam 2
+        texto = str([s.linhas for s in controle_ferias(emp, filtros).secoes])
+        self.assertNotIn("10/01/2024", texto)
+        self.assertNotIn("VENCIDA", texto)
+
     def test_quinto_dia_util_e_vencimentos(self):
         self.assertEqual(c.quinto_dia_util(2026, 11), date(2026, 11, 6))
         self.assertEqual(c.vencimento_dia_20(2026, 10), date(2026, 11, 20))

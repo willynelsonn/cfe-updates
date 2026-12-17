@@ -58,9 +58,17 @@ def periodos_aquisitivos(admissao: date, ate: date) -> list[tuple[date, date]]:
         inicio = fim + timedelta(days=1)
 
 
+def periodos_resolvidos(funcionario: Funcionario) -> set[date]:
+    """Início dos períodos aquisitivos já resolvidos: férias cadastradas aqui e as quitadas em outro sistema."""
+    usados = set(funcionario.ferias.exclude(status="cancelada").values_list("aquisitivo_inicio", flat=True))
+    if funcionario.ferias_quitadas_ate:
+        usados |= {ini for ini, _ in periodos_aquisitivos(funcionario.data_admissao, funcionario.ferias_quitadas_ate)}
+    return usados
+
+
 def proximo_periodo_aquisitivo(funcionario: Funcionario, hoje: date) -> tuple[date, date]:
     """Período aquisitivo mais antigo ainda sem férias cadastradas (para sugerir na programação)."""
-    usados = set(funcionario.ferias.exclude(status="cancelada").values_list("aquisitivo_inicio", flat=True))
+    usados = periodos_resolvidos(funcionario)
     for ini, fim in periodos_aquisitivos(funcionario.data_admissao, hoje + timedelta(days=366)):
         if ini not in usados:
             return ini, fim
@@ -161,7 +169,7 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
                                   "Constituição Federal, art. 7º, XXXIII; CLT art. 403", url, "Revisar contrato"))
 
         # Férias vencidas / a vencer (período concessivo de 12 meses — CLT arts. 134 e 137)
-        tiradas = set(f.ferias.exclude(status="cancelada").values_list("aquisitivo_inicio", flat=True))
+        tiradas = periodos_resolvidos(f)
         periodos = periodos_aquisitivos(f.data_admissao, hoje)
         for ini, fim in periodos[-2:]:
             if ini in tiradas:
@@ -171,7 +179,7 @@ def verificar(empresa, hoje: date | None = None) -> list[Alerta]:
                 alertas.append(Alerta(
                     CRITICO, f"{f.nome}: férias vencidas ({ini:%d/%m/%Y} a {fim:%d/%m/%Y})",
                     f"O prazo para conceder terminou em {limite:%d/%m/%Y}: as férias são devidas em dobro. "
-                    "Se já foram concedidas em outro sistema, cadastre-as aqui.",
+                    "Se já foram concedidas em outro sistema, preencha \"férias quitadas até\" no funcionário.",
                     "CLT art. 137", reverse("folha:ferias_nova") + f"?funcionario={f.pk}", "Programar férias",
                 ))
             elif limite <= hoje + timedelta(days=90):

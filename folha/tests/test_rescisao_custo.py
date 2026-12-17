@@ -48,6 +48,13 @@ class RescisaoTest(TestCase):
         self.assertEqual(self.func.data_desligamento, date(2026, 11, 20))
         self.assertTrue(self.func.aviso_previo_indenizado)
 
+    def test_ferias_quitadas_em_outro_sistema_nao_entram_de_novo(self):
+        self.func.ferias_quitadas_ate = date(2026, 2, 28)  # período 03/2025-02/2026 já gozado fora daqui
+        self.func.save()
+        v = valores(self.rescisao())
+        self.assertNotIn("6007", v)  # sem férias vencidas
+        self.assertEqual(v["6006"], D("3333.33"))  # proporcionais do período em curso continuam
+
     def test_justa_causa_perde_proporcionais(self):
         r = self.rescisao(motivo="01", tipo_aviso="nenhum")
         v = valores(r)
