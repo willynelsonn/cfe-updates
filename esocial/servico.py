@@ -419,9 +419,12 @@ def transmitir_pendentes(empresa, cert: Certificado | None = None) -> list[Lote]
     """Assina e envia os eventos da fila cujas dependências já foram aceitas (lotes de até 50)."""
     cert = cert or certificado_da_empresa(empresa)
     meus = eventos_do_ambiente(empresa)  # pendente gerado em testes nunca vai à produção (o XML diz tpAmb 2)
-    # Vale o último evento de cada chave: o aceite antigo não conta enquanto a retificação não for aceita.
-    ultimos = dict(meus.exclude(chave="").order_by("criado_em", "pk").values_list("chave", "status"))
-    aceitas = {chave for chave, status in ultimos.items() if status == "aceito"}
+    aceitas = set(meus.filter(status="aceito").values_list("chave", flat=True))
+    # Eventos da folha (reabertura S-1298): vale o último de cada chave; o aceite antigo não conta
+    # enquanto a retificação não for aceita. As demais chaves seguem a regra de sempre.
+    periodicos = dict(meus.filter(tipo__in=("S-1200", "S-1210", "S-1299")).exclude(chave="")
+                      .order_by("criado_em", "pk").values_list("chave", "status"))
+    aceitas -= {chave for chave, status in periodicos.items() if status != "aceito"}
     prontos: dict[int, list[Evento]] = defaultdict(list)
     for ev in meus.filter(status="pendente").order_by("criado_em", "pk"):
         faltam = _dependencias_faltando(ev, aceitas)

@@ -66,6 +66,31 @@ class ReaberturaTest(TestCase):
         self.assertEqual(sorted({e.tipo for e in enviados}), ["S-1200"])
 
 
+    def test_guias_nao_ficam_prontas_com_o_aceite_antigo(self):
+        from folha.guias import fechamento_aceito
+
+        self.aceitar_tudo()
+        self.assertTrue(fechamento_aceito(self.comp))
+        reabrir_competencia(self.comp)
+        self.assertFalse(fechamento_aceito(self.comp))
+        calcular_competencia(self.comp)
+        fechar_competencia(self.comp)
+        self.assertFalse(fechamento_aceito(self.comp))  # S-1299 novo ainda na fila
+
+    def test_outras_chaves_seguem_a_regra_antiga(self):
+        # S-1000 aceito e depois um S-1000 rejeitado com a mesma chave: quem depende dele continua saindo.
+        Evento.objects.all().delete()
+        base = dict(empresa=self.emp, ambiente=self.emp.ambiente_esocial, xml="<x/>")
+        Evento.objects.create(tipo="S-1000", chave="S-1000", status="aceito", recibo="1", id_evento="A", **base)
+        Evento.objects.create(tipo="S-1000", chave="S-1000", status="rejeitado", id_evento="B", **base)
+        pend = Evento.objects.create(tipo="S-1005", chave="S-1005", status="pendente", depende=["S-1000"],
+                                     id_evento="C", **base)
+        enviados = []
+        with mock.patch("esocial.servico._enviar", side_effect=lambda emp, g, evs, cert: enviados.extend(evs)):
+            transmitir_pendentes(self.emp, cert=object())
+        self.assertEqual([e.pk for e in enviados], [pend.pk])
+
+
 class ReaberturaTelaTest(TestCase):
     def setUp(self):
         self.client.force_login(get_user_model().objects.create_user("dp", password="x", is_staff=True))

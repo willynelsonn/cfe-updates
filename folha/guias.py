@@ -31,9 +31,12 @@ def vencimentos(competencia: Competencia) -> dict[str, date]:
 def fechamento_aceito(competencia: Competencia) -> bool:
     from esocial.models import Evento
 
-    return Evento.objects.filter(
-        competencia=competencia, tipo="S-1299", status="aceito", ambiente=competencia.empresa.ambiente_esocial
-    ).exists()
+    # Vale o último S-1299: depois de reabrir (S-1298), o aceite antigo não deixa a guia pronta.
+    ultimo = Evento.objects.filter(
+        competencia=competencia, tipo="S-1299", ambiente=competencia.empresa.ambiente_esocial
+    ).order_by("-criado_em", "-pk").first()
+    fechada = Competencia.objects.filter(pk=competencia.pk, status="fechada").exists()  # reaberta não vale
+    return fechada and ultimo is not None and ultimo.status == "aceito"
 
 
 def atualizar_guias(competencia: Competencia) -> list[Guia]:
