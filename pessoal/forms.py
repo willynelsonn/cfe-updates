@@ -62,6 +62,19 @@ class FuncionarioForm(forms.ModelForm):
                 raise forms.ValidationError("Use o último dia de um período aquisitivo já completo" + sugestao + ".")
         return data
 
+    def clean(self):
+        dados = super().clean()
+        from esocial.servico import CAMPOS_S2206
+        from pessoal.models import problema_jornada
+
+        # Nova admissão, ou mudança de contrato (o S-2206 leva a jornada junto).
+        if self.instance.pk and not set(self.changed_data) & CAMPOS_S2206:
+            return dados
+        data = dados.get("data_admissao") if not self.instance.pk else dados.get("alteracao_em") or timezone.localdate()
+        if data and dados.get("tipo_jornada") and (erro := problema_jornada(int(dados["tipo_jornada"]), data)):
+            self.add_error("tipo_jornada", erro)
+        return dados
+
     def clean_matricula(self):
         matricula = self.cleaned_data["matricula"].strip()
         qs = Funcionario.objects.filter(empresa=self.empresa, matricula=matricula)

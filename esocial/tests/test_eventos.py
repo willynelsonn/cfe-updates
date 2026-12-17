@@ -16,6 +16,7 @@ from esocial.servico import (
     gerar_ferias,
     processar_fila,
     gerar_admissao,
+    gerar_alteracao_contratual,
     gerar_desligamento,
     gerar_eventos_iniciais,
     transmitir_pendentes,
@@ -117,6 +118,22 @@ class GeracaoEventosTest(TestCase):
         self.func.save()
         with self.assertRaisesMessage(ErroESocial, "Tabelas legais de 2099"):
             gerar_desligamento(self.func)
+
+    def test_jornada_conforme_ec141(self):
+        # A partir de 16/12/2026 o eSocial recusa os tipos 3 a 6; antes de 01/12/2026, os tipos 13 a 19.
+        nova = fabrica.funcionario(self.emp, matricula="0007", cpf="111.444.777-35", nome="Nova",
+                                   data_admissao=date(2026, 12, 17), horas_semanais=D("42"), tipo_jornada=4)
+        adm = gerar_admissao(nova)
+        self.assertEqual(adm.status, "erro")
+        self.assertIn("Tipo de jornada", adm.mensagens[0])
+        nova.tipo_jornada = 13
+        nova.save()
+        _sem_erros(self, [gerar_admissao(nova)])
+        self.func.tipo_jornada = 13  # admitida em 2025: código novo não vale
+        self.assertIn("Tipo de jornada", gerar_admissao(self.func).mensagens[0])
+        self.func.tipo_jornada = 4
+        self.assertIn("Tipo de jornada", gerar_alteracao_contratual(self.func, date(2026, 12, 20)).mensagens[0])
+        self.assertNotIn("Tipo de jornada", " ".join(gerar_alteracao_contratual(self.func, date(2026, 12, 10)).mensagens))
 
     def test_nao_fecha_com_pagamentos_de_folha_aberta(self):
         out = fabrica.competencia(self.emp)

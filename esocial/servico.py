@@ -24,6 +24,7 @@ from lxml import etree
 
 from empresas.models import Empresa
 from folha.models import Competencia, Ferias, Holerite, Rubrica, criar_rubricas_padrao
+from pessoal.models import problema_jornada
 from folha.tabelas import tabela_atualizada
 
 from . import xml_eventos as xe
@@ -137,6 +138,7 @@ def gerar_admissao(funcionario) -> Evento:
     return _registrar(
         empresa, "S-2200", f"Admissão de {funcionario.nome}", *xe.s2200(funcionario),
         chave=chave_admissao(funcionario), depende=_deps_empresa(empresa, "S-1000", "S-1005", "S-1020"),
+        problemas=[p for p in [problema_jornada(funcionario.tipo_jornada, funcionario.data_admissao)] if p],
         funcionario=funcionario,
     )
 
@@ -214,6 +216,8 @@ def gerar_alteracao_cadastral(funcionario, data: date) -> Evento:
 def gerar_alteracao_contratual(funcionario, data: date) -> Evento:
     problemas = [] if funcionario.empresa.cnpj_sindicato else [
         'Informe o CNPJ do sindicato no cadastro da empresa e clique em "Gerar de novo".']
+    if jornada := problema_jornada(funcionario.tipo_jornada, data):
+        problemas.append(jornada)
     return _alteracao("S-2206", "Contrato", xe.s2206, funcionario, data, problemas)
 
 

@@ -72,13 +72,21 @@ class Funcionario(models.Model):
     ]
     TIPO_CONTRATO = [(1, "Prazo indeterminado"), (2, "Prazo determinado (em dias)"), (3, "Prazo determinado (por ocorrência)")]
     TIPO_JORNADA = [
-        (2, "Jornada 12x36"),
-        (3, "Jornada com horário diário fixo e folga fixa (domingo)"),
-        (4, "Jornada com horário diário fixo e folga fixa (exceto domingo)"),
-        (5, "Jornada com horário diário fixo e folga fixa (outro dia)"),
-        (6, "Turno ininterrupto de revezamento"),
-        (7, "Demais tipos de jornada"),
-        (9, "Outros"),
+        # Tabela oficial do eSocial (tpJornada, leiaute S-1.3, NT 08/2026).
+        (2, "2 - Jornada 12x36 (12 horas de trabalho e 36 de descanso)"),
+        (3, "3 - Horário fixo e folga variável (até 15/12/2026)"),
+        (4, "4 - Horário fixo e folga fixa no domingo (até 15/12/2026)"),
+        (5, "5 - Horário fixo e folga fixa fora do domingo (até 15/12/2026)"),
+        (6, "6 - Horário fixo, folga fixa em outro dia e folga extra periódica no domingo (até 15/12/2026)"),
+        (7, "7 - Turno ininterrupto de revezamento"),
+        (9, "9 - Demais tipos de jornada"),
+        (13, "13 - Dois descansos: um sempre no domingo e outro em dia fixo"),
+        (14, "14 - Dois descansos: um sempre no domingo e outro em dia variável"),
+        (15, "15 - Dois descansos em dias variáveis, às vezes no domingo"),
+        (16, "16 - Dois descansos em dias fixos fora do domingo, com folga extra periódica no domingo"),
+        (17, "17 - Dois descansos em dias variáveis, nunca no domingo"),
+        (18, "18 - Dois descansos em dias fixos, nunca no domingo"),
+        (19, "19 - Compensação diferente do 5x2 (convenção, acordo ou portaria), média de duas folgas por semana"),
     ]
     INSALUBRIDADE = [(0, "Não"), (10, "Grau mínimo (10%)"), (20, "Grau médio (20%)"), (40, "Grau máximo (40%)")]
     MOTIVO_DESLIGAMENTO = [
@@ -296,3 +304,14 @@ class Afastamento(models.Model):
         if self.motivo == "17":
             return self.inicio + timedelta(days=119)
         return None
+
+
+def problema_jornada(tipo: int, data) -> str:
+    """Regra do eSocial (tpJornada, NT 08/2026): a partir de 16/12/2026 os tipos 3 a 6 saem;
+    os tipos 13 a 19 só valem a partir de 01/12/2026. ``data``: admissão (S-2200) ou mudança (S-2206)."""
+    if data >= date(2026, 12, 16) and tipo in (3, 4, 5, 6):
+        return ("Tipo de jornada: a partir de 16/12/2026 o eSocial não aceita os tipos 3 a 6. "
+                "Escolha 2, 7, 9 ou de 13 a 19 no cadastro do funcionário.")
+    if data < date(2026, 12, 1) and 13 <= tipo <= 19:
+        return "Tipo de jornada: os tipos 13 a 19 só valem a partir de 01/12/2026."
+    return ""

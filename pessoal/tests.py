@@ -28,7 +28,7 @@ def csv_arquivo(*linhas, nome="funcionarios.csv"):
 class PlanilhaFuncionariosTest(TestCase):
     def setUp(self):
         self.emp = fabrica.empresa(envio_automatico=True)
-        self.maria = fabrica.funcionario(self.emp)
+        self.maria = fabrica.funcionario(self.emp, tipo_jornada=9)  # mudança de contrato depois de 16/12/2026: tipo 3 é recusado
         self.user = get_user_model().objects.create_user("escritorio", password="x", is_staff=True)
         self.client.force_login(self.user)
         self.ativar(self.emp)
@@ -351,3 +351,30 @@ class FeriasQuitadasFormTest(TestCase):
         from pessoal.forms import FuncionarioForm
 
         self.assertNotIn("ferias_quitadas_ate", FuncionarioForm(escritorio=False).fields)
+
+
+class JornadaEc141FormTest(TestCase):
+    def test_tipo_antigo_recusado_na_admissao_nova(self):
+        from pessoal.forms import FuncionarioForm
+        from pessoal.models import Funcionario
+
+        f = fabrica.funcionario(fabrica.empresa())
+        dados = {campo: v for campo, v in FuncionarioForm(instance=f).initial.items() if v is not None}
+        dados.pop("ferias_quitadas_ate", None)
+        form = FuncionarioForm({**dados, "tipo_jornada": 3, "descricao_jornada": "Seg a sex 8h-17h", "alteracao_em": "2026-12-20"}, instance=Funcionario.objects.get(pk=f.pk), empresa=f.empresa)
+        form.is_valid()
+        self.assertIn("tipo_jornada", form.errors)
+        ok = FuncionarioForm({**dados, "tipo_jornada": 16, "descricao_jornada": "Seg a sex 8h-17h", "alteracao_em": "2026-12-20"}, instance=Funcionario.objects.get(pk=f.pk), empresa=f.empresa)
+        ok.is_valid()
+        self.assertNotIn("tipo_jornada", ok.errors)
+        so_nome = FuncionarioForm({**dados, "nome": "Maria Souza", "alteracao_em": "2026-12-20"}, instance=Funcionario.objects.get(pk=f.pk), empresa=f.empresa)
+        so_nome.is_valid()
+        self.assertNotIn("tipo_jornada", so_nome.errors)  # sem mudança de contrato, não trava
+
+    def test_lista_igual_a_tabela_oficial(self):
+        from pessoal.models import Funcionario
+
+        rotulos = dict(Funcionario.TIPO_JORNADA)
+        self.assertEqual(sorted(rotulos), [2, 3, 4, 5, 6, 7, 9, 13, 14, 15, 16, 17, 18, 19])
+        self.assertIn("folga variável", rotulos[3])
+        self.assertIn("Turno ininterrupto", rotulos[7])
