@@ -70,7 +70,10 @@ def analisar(conteudo: bytes, nome_arquivo: str, comp) -> list[Linha]:
         rub = por_rubrica.get(_chave(c.get("rubrica")))
         linha.funcionario = func.nome if func else ident
         linha.rubrica = str(rub) if rub else _texto(c.get("rubrica"))
-        if not func:
+        if not ident:
+            func = None
+            linha.erros.append("Informe o CPF ou a matrícula.")
+        elif not func:
             linha.erros.append(f"Funcionário “{ident}” não encontrado nesta empresa.")
         if not rub:
             linha.erros.append(f"Rubrica “{_texto(c.get('rubrica'))}” não existe ou é calculada sozinha.")

@@ -29,6 +29,7 @@ class FuncionarioForm(forms.ModelForm):
         self.empresa = empresa
         if not escritorio:
             del self.fields["esocial_ja_cadastrado"]
+            del self.fields["ferias_quitadas_ate"]
         if empresa is not None:
             self.fields["cargo"].queryset = Cargo.objects.filter(empresa=empresa)
         self.fields["cep"].help_text = "Digite o CEP: rua, bairro, cidade e UF se preenchem sozinhos."

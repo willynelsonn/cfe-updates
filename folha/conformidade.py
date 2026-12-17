@@ -301,6 +301,11 @@ def problemas_ferias(fe: Ferias) -> list[tuple[str, str, str, str]]:
         status="cancelada")
     if fe.pk:
         outras = outras.exclude(pk=fe.pk)
+    quitadas = fe.funcionario.ferias_quitadas_ate
+    if quitadas and fe.aquisitivo_fim and fe.aquisitivo_fim <= quitadas:
+        saida.append((CRITICO, "período já quitado em outro sistema",
+                      f"As férias deste período estão marcadas como gozadas e pagas até {quitadas:%d/%m/%Y} "
+                      "no cadastro do funcionário. Programar de novo paga duas vezes.", "CLT art. 134"))
     fracoes = list(outras.values_list("dias", flat=True)) + [fe.dias]
     if sum(fracoes) + fe.dias_abono > direito:
         saida.append((CRITICO, "dias acima do direito",

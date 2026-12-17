@@ -83,3 +83,16 @@ class ImportarLancamentosTest(TestCase):
     @override_settings(FOLHA_IMPORTAR_LANCAMENTOS=False)
     def test_desligada_por_padrao(self):
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_linha_sem_cpf_nem_matricula(self):
+        resp = self.enviar(PLANILHA + ";1010;2;;\n".encode())
+        self.assertIn("Informe o CPF ou a matrícula.", resp.context["linhas"][-1].erros)
+
+    def test_cliente_do_portal_nao_importa(self):
+        from empresas.models import Acesso
+
+        dona = get_user_model().objects.create_user("dona", password="x")
+        Acesso.objects.create(usuario=dona, empresa=self.emp)
+        self.client.force_login(dona)
+        self.assertNotEqual(self.enviar().status_code, 200)
+        self.assertFalse(Lancamento.objects.exists())

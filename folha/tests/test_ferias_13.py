@@ -93,6 +93,9 @@ class FeriasTest(TestCase):
         self.assertIn("período menor que 5 dias", titulos)
         self.assertIn("abono acima de 1/3", titulos)
         self.assertIn("pagamento fora do prazo", titulos)
+        self.func.ferias_quitadas_ate = date(2026, 2, 28)
+        self.assertIn("período já quitado em outro sistema",
+                      {t for n, t, d, b in problemas_ferias(fe) if n == CRITICO})
         atencao = {t for n, t, d, b in problemas_ferias(fe) if n != CRITICO}
         self.assertIn("início nos 2 dias antes do repouso semanal", atencao)  # sexta-feira
         self.assertIn("aviso com menos de 30 dias", atencao)

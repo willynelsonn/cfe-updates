@@ -346,3 +346,8 @@ class FeriasQuitadasFormTest(TestCase):
         certo = FuncionarioForm({**dados, "ferias_quitadas_ate": "2026-02-28"}, instance=f, empresa=f.empresa)
         certo.is_valid()
         self.assertNotIn("ferias_quitadas_ate", certo.errors)
+
+    def test_cliente_nao_ve_o_campo(self):
+        from pessoal.forms import FuncionarioForm
+
+        self.assertNotIn("ferias_quitadas_ate", FuncionarioForm(escritorio=False).fields)
