@@ -9,6 +9,7 @@ urlpatterns = [
     path("<int:pk>/", views.competencia, name="competencia"),
     path("<int:pk>/datas/", views.CompetenciaUpdateView.as_view(), name="competencia_editar"),
     path("<int:pk>/lancamentos/", views.novo_lancamento, name="lancamento_novo"),
+    path("<int:pk>/lancamentos/importar/", views.importar_lancamentos, name="importar_lancamentos"),
     path("<int:pk>/adiantamento/", views.adiantamento, name="adiantamento"),
     path("<int:pk>/adiantamento/recibos/", views.adiantamento_recibos, name="adiantamento_recibos"),
     path("<int:pk>/descontos-fixos/", views.descontos_lancar, name="descontos_lancar"),

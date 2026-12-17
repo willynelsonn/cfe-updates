@@ -170,6 +170,7 @@ def competencia(request, pk):
         "lancamentos": comp.lancamentos.select_related("funcionario", "rubrica"),
         "tem_adiantamento": comp.lancamentos.filter(rubrica__codigo="9200").exists(),
         "rpa_ligado": settings.FOLHA_RPA,
+        "importar_ligado": settings.FOLHA_IMPORTAR_LANCAMENTOS,
         "descontos_fixos": sum(
             1 for d in DescontoFixo.objects.filter(funcionario__empresa=comp.empresa, rubrica__ativa=True)
             .select_related("funcionario")
@@ -209,6 +210,57 @@ def novo_lancamento(request, pk):
         for erro in form.errors.values():
             messages.error(request, " ".join(erro))
     return redirect("folha:competencia", pk=pk)
+
+
+@login_required
+def importar_lancamentos(request, pk):
+    """Planilha com os lançamentos do mês: prévia primeiro, grava só quando a pessoa confirma."""
+    import base64
+
+    from pessoal.planilha import ErroPlanilha
+
+    from . import importar_lancamentos as imp
+
+    if not settings.FOLHA_IMPORTAR_LANCAMENTOS:
+        raise Http404
+    comp = _competencia(request, pk)
+    voltar = redirect("folha:competencia", pk=pk)
+    if not comp.editavel:
+        messages.error(request, "Folha fechada: não aceita novos lançamentos.")
+        return voltar
+    sessao = f"importar_lancamentos_{comp.pk}"
+    if request.method != "POST":
+        return render(request, "folha/importar_lancamentos.html", {"c": comp})
+    confirmar = "confirmar" in request.POST
+    if confirmar:
+        guardado = request.session.get(sessao)
+        if not guardado:
+            messages.error(request, "A importação expirou. Envie o arquivo de novo.")
+            return redirect("folha:importar_lancamentos", pk=pk)
+        conteudo, nome = base64.b64decode(guardado["conteudo"]), guardado["nome"]
+    else:
+        arquivo = request.FILES.get("arquivo")
+        if arquivo is None or arquivo.size > 2 * 1024 * 1024:
+            messages.error(request, "Escolha uma planilha .xlsx ou .csv de até 2 MB.")
+            return redirect("folha:importar_lancamentos", pk=pk)
+        conteudo, nome = arquivo.read(), arquivo.name
+    try:
+        linhas = imp.analisar(conteudo, nome, comp)
+    except ErroPlanilha as exc:
+        messages.error(request, str(exc))
+        return redirect("folha:importar_lancamentos", pk=pk)
+    tem_erro = any(l.erros for l in linhas)
+    if confirmar and not tem_erro:
+        n = imp.gravar(linhas, comp)
+        del request.session[sessao]
+        messages.success(request, f"{n} lançamento(s) importado(s). Clique em Calcular para atualizar os holerites.")
+        return voltar
+    request.session[sessao] = {"nome": nome, "conteudo": base64.b64encode(conteudo).decode()}
+    return render(request, "folha/importar_lancamentos.html", {
+        "c": comp, "linhas": linhas, "tem_erro": tem_erro, "nome_arquivo": nome,
+        "resumo": {a: sum(l.acao == a and not l.erros for l in linhas) for a in ("incluir", "ja_existe")},
+        "com_erro": sum(bool(l.erros) for l in linhas),
+    })
 
 
 ADIANTAMENTO_PADRAO = Decimal("40")  # premissa a confirmar pelo escritório

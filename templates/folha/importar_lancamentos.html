@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Importar lançamentos{% endblock %}
+{% block content %}
+<div class="topo">
+  <div><h1>Importar lançamentos do mês</h1><div class="subtitulo">{{ c.empresa }} · folha de {{ c.mes|stringformat:"02d" }}/{{ c.ano }}</div></div>
+  <a class="btn fantasma" href="{% url 'folha:competencia' c.pk %}">Voltar</a>
+</div>
+
+{% if not linhas %}
+<div class="explica">
+  Envie uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong> com um lançamento por linha e estas colunas na primeira linha:
+  <strong>CPF</strong> (ou <strong>Matrícula</strong>), <strong>Rubrica</strong> (código ou nome, ex.: 1010 ou Horas extras 50%),
+  <strong>Quantidade</strong> (horas ou dias), <strong>Valor</strong> (em R$) e, se quiser, <strong>Observação</strong>.
+  Quem já tem a mesma rubrica lançada neste mês fica de fora, para não lançar duas vezes.
+  Antes de gravar, você vê uma prévia.
+</div>
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  <div class="campo"><label for="arquivo">Planilha (.xlsx ou .csv, até 2 MB)</label>
+    <input id="arquivo" type="file" name="arquivo" accept=".xlsx,.csv,.txt" required></div>
+  <div class="rodape-form"><button class="btn primario" type="submit" data-ocupado="Lendo">{% icone "enviar" %} Ver prévia</button></div>
+</form>
+{% else %}
+<div class="explica">
+  Prévia de <strong>{{ nome_arquivo }}</strong>. Nada foi gravado ainda.
+  {{ resumo.incluir }} para lançar, {{ resumo.ja_existe }} já lançado(s) neste mês{% if com_erro %}, <strong>{{ com_erro }} com erro</strong>{% endif %}.
+</div>
+{% if tem_erro %}<div class="msg error"><div>Corrija as linhas com erro na planilha e envie de novo. Nada é gravado enquanto houver erro.</div></div>{% endif %}
+<div class="tabela"><table>
+  <thead><tr><th>Linha</th><th>Funcionário</th><th>Rubrica</th><th class="num">Quantidade</th><th class="num">Valor</th><th>O que vai acontecer</th></tr></thead>
+  <tbody>
+  {% for l in linhas %}
+    <tr>
+      <td>{{ l.numero }}</td>
+      <td>{{ l.funcionario|default:"—" }}</td>
+      <td>{{ l.rubrica|default:"—" }}</td>
+      <td class="num">{% if l.quantidade is not None %}{{ l.quantidade|numero }}{% endif %}</td>
+      <td class="num">{% if l.valor is not None %}{{ l.valor|moeda }}{% endif %}</td>
+      <td>{% if l.erros %}<span class="tag erro">Erro</span><ul>{% for e in l.erros %}<li>{{ e }}</li>{% endfor %}</ul>{% elif l.acao == "ja_existe" %}<span class="tag">Já lançado, fica de fora</span>{% else %}<span class="tag aceito">Lançar</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<div class="rodape-form">
+  {% if not tem_erro and resumo.incluir %}
+  <form method="post">{% csrf_token %}<button class="btn primario" name="confirmar" value="1" data-ocupado="Gravando">{% icone "ok" %} Confirmar e lançar</button></form>
+  {% endif %}
+  <a class="btn fantasma" href="{% url 'folha:importar_lancamentos' c.pk %}">Enviar outro arquivo</a>
+</div>
+{% endif %}
+{% endblock %}
