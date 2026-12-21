@@ -57,6 +57,18 @@ class S2300SocioTest(TestCase):
         s1200 = next(e for e in fechar_competencia(self.comp) if e.tipo == "S-1200" and e.funcionario_id == self.s.pk)
         self.assertFalse([d for d in s1200.depende if d.startswith("S-2300")])
 
+    @override_settings(FOLHA_S2300=True)
+    def test_socio_ja_no_cadastro_vai_pelo_botao(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        from esocial.models import Evento
+
+        self.client.force_login(get_user_model().objects.create_user("dp", password="x", is_staff=True))
+        self.assertContains(self.client.get(reverse("pessoal:detalhe", args=[self.s.pk])), "Enviar sócio ao eSocial")
+        self.client.post(reverse("esocial:admissao", args=[self.s.pk]))
+        self.assertTrue(Evento.objects.filter(tipo="S-2300", funcionario=self.s, status="pendente").exists())
+
     @override_settings(FOLHA_S2300=True, FOLHA_ESTAGIARIO=True)
     def test_estagiario_continua_travado(self):
         fabrica.funcionario(self.e, nome="Estagiária", cpf="111.444.777-35", matricula="0003", categoria="901",

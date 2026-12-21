@@ -88,9 +88,9 @@ def gerar_iniciais(request):
 @require_POST
 def admissao(request, pk):
     func = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
-    ev = _executar(request, lambda: gerar_admissao(func), lambda e: f"Admissão de {func.nome} na fila do eSocial.")
+    ev = _executar(request, lambda: gerar_admissao(func), lambda e: f"{e.descricao} ({e.tipo}) na fila do eSocial.")
     if ev and ev.status == "erro":
-        messages.error(request, "A admissão tem erros de validação: " + "; ".join(ev.mensagens))
+        messages.error(request, f"O {ev.tipo} tem erros de validação: " + "; ".join(ev.mensagens))
     return redirect("pessoal:detalhe", pk=pk)
 
 
