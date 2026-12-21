@@ -47,6 +47,7 @@ FOLHA_AFASTAMENTOS = env_bool("FOLHA_AFASTAMENTOS", False)
 # Estagiário (categoria 901) e pagamento a autônomo (RPA). Desligados até validar; eSocial ainda não gerado.
 FOLHA_ESTAGIARIO = env_bool("FOLHA_ESTAGIARIO", False)
 FOLHA_RPA = env_bool("FOLHA_RPA", False)
+FOLHA_S2300 = env_bool("FOLHA_S2300", False)  # S-2300 do sócio (723); desligada até o teste real
 # Importar os lançamentos do mês por planilha: desligado até conferir com arquivo real de cliente.
 FOLHA_IMPORTAR_LANCAMENTOS = env_bool("FOLHA_IMPORTAR_LANCAMENTOS", False)
 FOLHA_REABRIR = env_bool("FOLHA_REABRIR", False)  # S-1298: reabrir folha fechada no eSocial

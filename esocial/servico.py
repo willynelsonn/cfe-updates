@@ -51,6 +51,16 @@ def chave_admissao(funcionario) -> str:
     return f"S-2200:func:{funcionario.pk}"
 
 
+def chave_tsv(funcionario) -> str:
+    return f"S-2300:func:{funcionario.pk}"
+
+
+def _s2300_ligado(funcionario) -> bool:
+    from django.conf import settings
+
+    return settings.FOLHA_S2300 and funcionario.categoria == "723"
+
+
 def chave_s1010(rubrica) -> str:
     return f"S-1010:{rubrica.codigo}"
 
@@ -68,7 +78,9 @@ def _deps_empresa(empresa, *tipos) -> list[str]:
 
 
 def _dep_admissao(funcionario) -> list[str]:
-    return [] if funcionario.esocial_ja_cadastrado else [chave_admissao(funcionario)]
+    if funcionario.esocial_ja_cadastrado:
+        return []
+    return [chave_tsv(funcionario) if _s2300_ligado(funcionario) else chave_admissao(funcionario)]
 
 
 def _registrar(empresa, tipo, descricao, id_evento, root, *, chave="", depende=(), problemas=(), **extra) -> Evento:
@@ -134,10 +146,13 @@ def sincronizar_tabelas(empresa) -> list[Evento]:
 gerar_eventos_iniciais = sincronizar_tabelas
 
 
-SOCIO_SEM_ESOCIAL = "Sócio e estagiário vão ao eSocial pelo S-2300, que o sistema ainda não gera. Envie pelo Domínio."
+SOCIO_SEM_ESOCIAL = ("Sócio e estagiário vão ao eSocial pelo S-2300, que ainda não está liberado no sistema. "
+                     "Por isso o envio fica travado aqui.")
 
 
 def gerar_admissao(funcionario) -> Evento:
+    if _s2300_ligado(funcionario):
+        return gerar_inicio_socio(funcionario)
     if funcionario.fora_da_clt:
         raise ErroESocial(SOCIO_SEM_ESOCIAL)
     if not funcionario.empresa.cnpj_sindicato:
@@ -149,6 +164,18 @@ def gerar_admissao(funcionario) -> Evento:
         empresa, "S-2200", f"Admissão de {funcionario.nome}", *xe.s2200(funcionario),
         chave=chave_admissao(funcionario), depende=_deps_empresa(empresa, "S-1000", "S-1005", "S-1020"),
         problemas=[p for p in [problema_jornada(funcionario.tipo_jornada, funcionario.data_admissao)] if p],
+        funcionario=funcionario,
+    )
+
+
+def gerar_inicio_socio(funcionario) -> Evento:
+    """S-2300 do sócio: o S-1200 dele espera este evento ser aceito."""
+    if funcionario.esocial_ja_cadastrado:
+        raise ErroESocial("Este sócio está marcado como já cadastrado no eSocial por outro sistema.")
+    empresa = funcionario.empresa
+    return _registrar(
+        empresa, "S-2300", f"Início do sócio {funcionario.nome}", *xe.s2300(funcionario),
+        chave=chave_tsv(funcionario), depende=_deps_empresa(empresa, "S-1000", "S-1005", "S-1020"),
         funcionario=funcionario,
     )
 
@@ -264,7 +291,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     if settings.FOLHA_RPA and competencia.autonomos.exists():
         raise ErroESocial("Folha com pagamento a autônomo (RPA): o sistema ainda não envia o S-1200 do autônomo, "
                           "por isso o fechamento desta folha fica travado aqui.")
-    if competencia.holerites.filter(funcionario__categoria__in=("723", "901")).exists():
+    travadas = ("901",) if settings.FOLHA_S2300 else ("723", "901")
+    if competencia.holerites.filter(funcionario__categoria__in=travadas).exists():
         raise ErroESocial("Folha com sócio ou estagiário: " + SOCIO_SEM_ESOCIAL)
     if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():
         # shortcut: o S-1210 ainda não leva o detalhe da pensão (CPF do alimentando); conferir o leiaute S-1.3.
@@ -370,7 +398,7 @@ def regerar(evento: Evento) -> Evento:
     """Gera de novo um evento rejeitado (ou feito no outro ambiente), com os dados atuais do cadastro."""
     if not (evento.corrigivel or evento.de_outro_ambiente):
         raise ErroESocial("Só eventos com erro ou rejeitados podem ser gerados novamente.")
-    if evento.tipo == "S-2200" and evento.funcionario:
+    if evento.tipo in ("S-2200", "S-2300") and evento.funcionario:
         return gerar_admissao(evento.funcionario)
     if evento.tipo == "S-2299" and evento.funcionario:
         return gerar_desligamento(evento.funcionario)

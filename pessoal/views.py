@@ -104,11 +104,11 @@ class FuncionarioCreateView(EmpresaRequiredMixin, PedidoMixin, FuncionarioFormMi
         func = self.object
         if self.empresa.envio_automatico and not func.esocial_ja_cadastrado:
             try:
-                gerar_admissao(func)
+                ev = gerar_admissao(func)
             except ErroESocial as exc:
                 messages.warning(self.request, f"Funcionário salvo, mas a admissão não foi para o eSocial: {exc}")
                 return resp
-            messages.success(self.request, "Funcionário cadastrado e admissão (S-2200) colocada na fila do eSocial.")
+            messages.success(self.request, f"Funcionário cadastrado. {ev.descricao} ({ev.tipo}) está na fila do eSocial.")
             if problema := tentar_processar(self.empresa):
                 messages.warning(self.request, problema)
         else:

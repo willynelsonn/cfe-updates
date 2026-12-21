@@ -28,6 +28,7 @@ EVENTOS = {
     "S-2206": ("evtAltContratual", 2),
     "S-2230": ("evtAfastTemp", 2),
     "S-2299": ("evtDeslig", 2),
+    "S-2300": ("evtTSVInicio", 2),
     "S-1200": ("evtRemun", 3),
     "S-1210": ("evtPgtos", 3),
     "S-1298": ("evtReabreEvPer", 3),
@@ -266,6 +267,32 @@ def s2206(funcionario, data, recibo=""):
     return id_evento, root
 
 
+def s2300(funcionario):
+    """Início de trabalhador sem vínculo (TSVE). Por ora só o sócio (723): sem natAtividade, FGTS e estágio."""
+    f = funcionario
+    empresa = f.empresa
+    id_evento, root, evt = _raiz("S-2300", empresa)
+    _ide_evento(evt, empresa, retif=1)
+    _ide_empregador(evt, empresa)
+    trab = sub(evt, "trabalhador")
+    sub(trab, "cpfTrab", f.cpf)
+    _pessoa(trab, f)
+    nasc = sub(trab, "nascimento")
+    sub(nasc, "dtNascto", f.data_nascimento)
+    sub(nasc, "paisNascto", "105")
+    sub(nasc, "paisNac", "105")
+    _endereco_dependentes_contato(trab, f, sexo_dep=False)  # o S-2300 não tem sexoDep
+    ini = sub(evt, "infoTSVInicio")
+    sub(ini, "cadIni", "N")
+    sub(ini, "matricula", f.matricula)  # a mesma do S-1200
+    sub(ini, "codCateg", f.categoria)
+    sub(ini, "dtInicio", f.data_admissao)
+    cargo = sub(sub(ini, "infoComplementares"), "cargoFuncao")
+    sub(cargo, "nmCargo", f.cargo.nome)
+    sub(cargo, "CBOCargo", f.cargo.cbo)
+    return id_evento, root
+
+
 def _pessoa(parent, f):
     sub(parent, "nmTrab", f.nome)
     sub(parent, "sexo", f.sexo)
@@ -275,7 +302,7 @@ def _pessoa(parent, f):
     opt(parent, "nmSoc", f.nome_social)
 
 
-def _endereco_dependentes_contato(trab, f):
+def _endereco_dependentes_contato(trab, f, sexo_dep=True):
     end = sub(trab, "endereco")
     br = sub(end, "brasil")
     sub(br, "dscLograd", f.logradouro)
@@ -291,7 +318,8 @@ def _endereco_dependentes_contato(trab, f):
         sub(dep, "nmDep", d.nome)
         sub(dep, "dtNascto", d.data_nascimento)
         opt(dep, "cpfDep", d.cpf)
-        opt(dep, "sexoDep", d.sexo)
+        if sexo_dep:
+            opt(dep, "sexoDep", d.sexo)
         sub(dep, "depIRRF", "S" if d.dependente_irrf else "N")
         sub(dep, "depSF", "S" if d.dependente_salario_familia else "N")
         sub(dep, "incTrab", "S" if d.incapaz else "N")
@@ -412,8 +440,9 @@ def s1200(competencia, funcionario, holerites, recibo=""):
                 sub(it, "qtdRubr", item.referencia)
             sub(it, "vrRubr", item.valor)
             sub(it, "indApurIR", 0)
-        nocivo = sub(rem, "infoAgNocivo")
-        sub(nocivo, "grauExp", 1)  # não exposto a agente nocivo
+        if f.categoria[0] in "123" or f.categoria in ("731", "734", "738"):  # leiaute: proibido nas demais
+            nocivo = sub(rem, "infoAgNocivo")
+            sub(nocivo, "grauExp", 1)  # não exposto a agente nocivo
     return id_evento, root
 
 
