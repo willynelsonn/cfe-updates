@@ -71,7 +71,7 @@
       <p class="dica">Doença, acidente ou licença-maternidade. A folha do mês considera os dias pagos pelo INSS.</p>
       <table>
         <thead><tr><th>Motivo</th><th>Primeiro dia</th><th>Volta</th><th>Obs.</th><th></th></tr></thead>
-        <tbody>{% for a in afastamentos %}<tr><td>{{ a.get_motivo_display }}</td><td>{{ a.inicio|date:"d/m/Y" }}</td><td>{{ a.retorno|date:"d/m/Y"|default:"em aberto" }}</td><td>{{ a.observacao }}</td>
+        <tbody>{% for a in afastamentos %}<tr><td>{{ a.get_motivo_display }}</td><td>{{ a.inicio|date:"d/m/Y" }}</td><td>{% if a.retorno %}{{ a.retorno|date:"d/m/Y" }}{% else %}<form class="inline" method="post" action="{% url 'pessoal:afastamento_volta' a.pk %}">{% csrf_token %}<input type="date" name="retorno" required aria-label="Dia da volta"> <button class="btn pequeno">Informar a volta</button></form>{% endif %}</td><td>{{ a.observacao }}</td>
           <td class="direita"><form class="inline" method="post" action="{% url 'pessoal:afastamento_excluir' a.pk %}" data-confirmar="Excluir este afastamento?">{% csrf_token %}<button class="btn pequeno fantasma perigo">Excluir</button></form></td></tr>
         {% empty %}<tr><td colspan="5" class="muted">Nenhum afastamento.</td></tr>{% endfor %}</tbody>
       </table>

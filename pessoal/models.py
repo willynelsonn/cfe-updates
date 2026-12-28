@@ -304,6 +304,9 @@ class Afastamento(models.Model):
     retorno = models.DateField("dia da volta ao trabalho", null=True, blank=True,
                                help_text="Deixe em branco se ainda não se sabe.")
     observacao = models.CharField("observação", max_length=100, blank=True)
+    mesma_doenca = models.BooleanField(
+        "é a mesma doença de um afastamento que terminou há menos de 60 dias?", null=True, blank=True,
+        help_text="Só para doença ou acidente. Em branco se não houve afastamento antes.")
 
     class Meta:
         ordering = ["-inicio"]
@@ -321,6 +324,16 @@ class Afastamento(models.Model):
         if self.motivo == "17":
             return self.inicio + timedelta(days=119)
         return None
+
+    def anterior_mesmo_motivo(self):
+        """Outro afastamento por doença ou acidente, com o mesmo código, que terminou até 60 dias antes deste começar."""
+        from datetime import timedelta
+
+        if self.motivo not in ("01", "03"):
+            return None
+        return next((a for a in self.funcionario.afastamentos.exclude(pk=self.pk)
+                     if a.motivo == self.motivo and a.ultimo_dia
+                     and self.inicio - timedelta(days=60) <= a.ultimo_dia < self.inicio), None)
 
 
 def problema_jornada(tipo: int, data) -> str:

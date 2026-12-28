@@ -286,6 +286,48 @@ def gerar_alteracao_contratual(funcionario, data: date) -> Evento:
     return _alteracao("S-2206", "Contrato", xe.s2206, funcionario, data, problemas)
 
 
+def chave_afastamento(afast, fim=False) -> str:
+    return f"S-2230:afast:{afast.pk}" + (":fim" if fim else "")
+
+
+def gerar_afastamento(afast) -> Evento:
+    """S-2230 de doença, acidente ou maternidade. Com o início ainda na fila, refaz o mesmo evento (já com a volta);
+    com o início já enviado, a volta sai num S-2230 só com o fim."""
+    f = afast.funcionario
+    empresa = f.empresa
+    ini = _ultimo(empresa, chave_afastamento(afast))
+    if ini and ini.status not in ("pendente", "erro", "rejeitado"):
+        if not afast.retorno:
+            raise ErroESocial("O início deste afastamento já foi enviado. Informe a volta para mandar o fim.")
+        chave = chave_afastamento(afast, fim=True)
+        return _registrar(
+            empresa, "S-2230", f"Volta do afastamento de {f.nome}",
+            *xe.s2230_afastamento(afast, so_fim=True, recibo=_recibo_aceito(empresa, chave)),
+            chave=chave, depende=[chave_afastamento(afast)], funcionario=f,
+        )
+    problemas = []
+    if afast.inicio > timezone.localdate():
+        problemas.append("O eSocial só aceita o afastamento a partir do primeiro dia dele. "
+                         'Nesse dia, clique em "Gerar de novo".')
+    if afast.mesma_doenca is None and afast.anterior_mesmo_motivo():
+        problemas.append("Houve afastamento pelo mesmo motivo há menos de 60 dias: diga no afastamento se é a "
+                         'mesma doença e clique em "Gerar de novo".')
+    return _registrar(
+        empresa, "S-2230", f"Afastamento de {f.nome} ({afast.get_motivo_display()})", *xe.s2230_afastamento(afast),
+        chave=chave_afastamento(afast), depende=_dep_admissao(f), problemas=problemas, funcionario=f,
+    )
+
+
+def excluir_afastamento(afast):
+    """Só exclui o que o eSocial não recebeu; o que ainda está na fila sai junto."""
+    evs = eventos_do_ambiente(afast.funcionario.empresa).filter(chave__in=[chave_afastamento(afast), chave_afastamento(afast, fim=True)])
+    if evs.exclude(status__in=["pendente", "erro", "rejeitado"]).exists():
+        raise ErroESocial("Este afastamento já foi enviado ao eSocial e não pode ser excluído aqui. "
+                          "Se a data está errada, fale com o escritório.")
+    evs.delete()
+    afast.delete()
+
+
 def gerar_ferias(ferias: Ferias) -> Evento:
     f = ferias.funcionario
     return _registrar(
@@ -312,7 +354,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     exigir_tabela_do_ano(competencia.ano)
     from django.conf import settings
 
-    if settings.FOLHA_AFASTAMENTOS and any((h.memoria or {}).get("afastamento") for h in holerites):
+    if (settings.FOLHA_AFASTAMENTOS and not settings.FOLHA_S2230
+            and any((h.memoria or {}).get("afastamento") for h in holerites)):
         # shortcut: o S-2230 de doença, acidente e maternidade ainda não é gerado; conferir o leiaute antes.
         raise ErroESocial("Folha com afastamento: o sistema ainda não envia o afastamento (S-2230) ao eSocial, "
                           "por isso o fechamento desta folha fica travado aqui.")
@@ -354,6 +397,9 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
         func = hs[0].funcionario
         rubricas = {i.rubrica for h in hs for i in h.itens.select_related("rubrica")}
         deps = _dep_admissao(func) + sorted(chave_s1010(r) for r in rubricas)
+        if settings.FOLHA_S2230:  # o afastamento do mês vai antes da remuneração
+            deps += [chave_afastamento(a) for a in func.afastamentos.filter(inicio__lte=competencia.fim)
+                     if a.ultimo_dia is None or a.ultimo_dia >= competencia.inicio]
         chave = chave_s1200(competencia, func)
         eventos.append(_registrar(
             empresa, "S-1200", f"Remuneração {competencia} - {func.nome}",
@@ -438,6 +484,15 @@ def regerar(evento: Evento) -> Evento:
         return gerar(evento.funcionario, data)
     if evento.tipo == "S-2230" and evento.ferias:
         return gerar_ferias(evento.ferias)
+    if evento.tipo == "S-2230" and evento.chave.startswith("S-2230:afast:"):
+        from pessoal.models import Afastamento
+
+        afast = Afastamento.objects.filter(pk=int(evento.chave.split(":")[2])).first()
+        if afast is None:
+            raise ErroESocial("O afastamento deste evento foi excluído.")
+        if not evento.de_outro_ambiente:
+            evento.delete()
+        return gerar_afastamento(afast)
     if evento.tipo in {"S-1000", "S-1005", "S-1020", "S-1010"}:
         if not evento.de_outro_ambiente:  # o de testes fica como histórico
             evento.delete()

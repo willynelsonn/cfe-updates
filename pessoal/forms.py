@@ -167,10 +167,25 @@ class JornadaForm(forms.Form):
 
 
 
+class AfastamentoVoltaForm(forms.ModelForm):
+    class Meta:
+        model = Afastamento
+        fields = ["retorno"]
+        widgets = {"retorno": DATA}
+
+    def clean_retorno(self):
+        retorno = self.cleaned_data.get("retorno")
+        if not retorno:
+            raise forms.ValidationError("Informe o dia da volta ao trabalho.")
+        if retorno <= self.instance.inicio:
+            raise forms.ValidationError("A volta tem de ser depois do primeiro dia afastado.")
+        return retorno
+
+
 class AfastamentoForm(forms.ModelForm):
     class Meta:
         model = Afastamento
-        fields = ["motivo", "inicio", "retorno", "observacao"]
+        fields = ["motivo", "inicio", "retorno", "observacao", "mesma_doenca"]
         widgets = {"inicio": DATA, "retorno": DATA}
 
     def clean(self):

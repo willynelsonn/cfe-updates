@@ -18,12 +18,20 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from empresas.acesso import eh_escritorio
 from empresas.mixins import EmpresaRequiredMixin
-from esocial.servico import ErroESocial, gerar_admissao, gerar_alteracoes, gerar_desligamento, tentar_processar
+from esocial.servico import (
+    ErroESocial,
+    excluir_afastamento,
+    gerar_admissao,
+    gerar_afastamento,
+    gerar_alteracoes,
+    gerar_desligamento,
+    tentar_processar,
+)
 from folha.calculo import INICIO_42H, jornada_maxima
 from portal.aprovacao import PedidoMixin
 
 from . import planilha
-from .forms import AfastamentoForm, CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm, JornadaForm
+from .forms import AfastamentoForm, AfastamentoVoltaForm, CargoForm, DependenteForm, DesligamentoForm, FuncionarioForm, JornadaForm
 from .models import Afastamento, Cargo, Dependente, Funcionario
 
 logger = logging.getLogger(__name__)
@@ -297,6 +305,7 @@ def afastamento_novo(request, pk):
             messages.warning(request, "Houve outro afastamento que terminou há menos de 60 dias. Se for a mesma "
                                       "doença, a empresa não paga de novo os 15 primeiros dias: confira e ajuste.")
         messages.success(request, "Afastamento registrado. Calcule de novo a folha dos meses que ele toca.")
+        _afastamento_ao_esocial(request, novo)
     else:
         for campo, erros in form.errors.items():
             rotulo = f"{form.fields[campo].label}: " if campo in form.fields else ""
@@ -304,12 +313,52 @@ def afastamento_novo(request, pk):
     return redirect("pessoal:detalhe", pk=func.pk)
 
 
+def _afastamento_ao_esocial(request, afast):
+    from django.conf import settings
+
+    if not (settings.FOLHA_S2230 and request.empresa.envio_automatico):
+        return
+    try:
+        ev = gerar_afastamento(afast)
+    except ErroESocial as exc:
+        messages.warning(request, f"O afastamento não foi ao eSocial: {exc}")
+        return
+    if ev.status == "erro":
+        messages.warning(request, f"{ev.tipo} ficou com problema: {ev.mensagens[0]}")
+    else:
+        messages.success(request, f"{ev.descricao}: {ev.tipo} na fila do eSocial.")
+        if problema := tentar_processar(request.empresa):
+            messages.warning(request, problema)
+
+
+@login_required
+@require_POST
+def afastamento_volta(request, pk):
+    from django.conf import settings
+
+    if not settings.FOLHA_AFASTAMENTOS or request.empresa is None:
+        raise Http404
+    afast = get_object_or_404(Afastamento, pk=pk, funcionario__empresa=request.empresa)
+    form = AfastamentoVoltaForm(request.POST, instance=afast)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Volta registrada. Calcule de novo a folha dos meses que o afastamento toca.")
+        _afastamento_ao_esocial(request, afast)
+    else:
+        messages.error(request, " ".join(e for erros in form.errors.values() for e in erros))
+    return redirect("pessoal:detalhe", pk=afast.funcionario_id)
+
+
 @login_required
 @require_POST
 def afastamento_excluir(request, pk):
     afast = get_object_or_404(Afastamento, pk=pk, funcionario__empresa=request.empresa)
     func_pk = afast.funcionario_id
-    afast.delete()
+    try:
+        excluir_afastamento(afast)
+    except ErroESocial as exc:
+        messages.error(request, str(exc))
+        return redirect("pessoal:detalhe", pk=func_pk)
     messages.success(request, "Afastamento excluído. Calcule de novo a folha dos meses que ele tocava.")
     return redirect("pessoal:detalhe", pk=func_pk)
 

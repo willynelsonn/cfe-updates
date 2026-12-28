@@ -570,5 +570,27 @@ def s2230_ferias(ferias):
     return id_evento, root
 
 
+def s2230_afastamento(afast, so_fim=False, recibo=""):
+    """Afastamento por doença, acidente ou maternidade. ``so_fim``: só a volta, quando o início já foi aceito."""
+    f = afast.funcionario
+    empresa = f.empresa
+    id_evento, root, evt = _raiz("S-2230", empresa)
+    _ide_evento(evt, empresa, retif=1, recibo=recibo)
+    _ide_empregador(evt, empresa)
+    vinc = sub(evt, "ideVinculo")
+    sub(vinc, "cpfTrab", f.cpf)
+    sub(vinc, "matricula", f.matricula)
+    info = sub(evt, "infoAfastamento")
+    if not so_fim:
+        ini = sub(info, "iniAfastamento")
+        sub(ini, "dtIniAfast", afast.inicio)
+        sub(ini, "codMotAfast", afast.motivo)
+        if afast.mesma_doenca is not None and afast.anterior_mesmo_motivo():
+            sub(ini, "infoMesmoMtv", "S" if afast.mesma_doenca else "N")
+    if afast.retorno:
+        sub(sub(info, "fimAfastamento"), "dtTermAfast", afast.ultimo_dia)
+    return id_evento, root
+
+
 def para_bytes(root) -> bytes:
     return etree.tostring(root, xml_declaration=True, encoding="UTF-8")

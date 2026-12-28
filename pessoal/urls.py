@@ -17,6 +17,7 @@ urlpatterns = [
     path("<int:pk>/dependentes/novo/", views.DependenteCreateView.as_view(), name="dependente_novo"),
     path("dependentes/<int:pk>/excluir/", views.excluir_dependente, name="dependente_excluir"),
     path("<int:pk>/afastamentos/novo/", views.afastamento_novo, name="afastamento_novo"),
+    path("afastamentos/<int:pk>/volta/", views.afastamento_volta, name="afastamento_volta"),
     path("afastamentos/<int:pk>/excluir/", views.afastamento_excluir, name="afastamento_excluir"),
     path("cep/<str:cep>/", views.buscar_cep, name="cep"),
     path("cbo/", views.buscar_cbo, name="cbo"),
