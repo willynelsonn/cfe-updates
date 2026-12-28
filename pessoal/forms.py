@@ -37,7 +37,8 @@ class FuncionarioForm(forms.ModelForm):
         self.fields["cod_municipio"].help_text = "Preenchido pelo CEP. Só mexa se o CEP não for encontrado."
         from django.conf import settings
 
-        if not (settings.FOLHA_ESTAGIARIO or self.instance.categoria == "901"):
+        estagiario = self.instance.categoria == "901"
+        if not (estagiario or (settings.FOLHA_ESTAGIARIO and not self.instance.pk)):  # no cadastro novo, o JS esconde
             for campo in [c for c in self.fields if c.startswith("estagio_")]:
                 del self.fields[campo]
         for cod, ligado in (("723", settings.FOLHA_PRO_LABORE), ("901", settings.FOLHA_ESTAGIARIO)):

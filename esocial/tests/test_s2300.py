@@ -71,7 +71,7 @@ class S2300SocioTest(TestCase):
 
 
 
-@override_settings(FOLHA_ESTAGIARIO=True, FOLHA_S2300=True)
+@override_settings(FOLHA_ESTAGIARIO=True, FOLHA_S2300_ESTAGIARIO=True)
 class S2300EstagiarioTest(TestCase):
     def setUp(self):
         from datetime import date
@@ -109,7 +109,7 @@ class S2300EstagiarioTest(TestCase):
         self.assertIn(f"S-2300:func:{self.est.pk}", s1200.depende)
 
 
-@override_settings(FOLHA_PRO_LABORE=True, FOLHA_ESTAGIARIO=True, FOLHA_S2300=True)
+@override_settings(FOLHA_PRO_LABORE=True, FOLHA_ESTAGIARIO=True, FOLHA_S2300=True, FOLHA_S2300_ESTAGIARIO=True)
 class TerminoEAlteracaoTsvTest(TestCase):
     def setUp(self):
         from datetime import date
@@ -176,6 +176,40 @@ class TerminoEAlteracaoTsvTest(TestCase):
 
 
 class TsvChaveDesligadaTest(TestCase):
+    @override_settings(FOLHA_PRO_LABORE=True, FOLHA_ESTAGIARIO=True, FOLHA_S2300=True)
+    def test_chave_do_socio_nao_libera_o_estagiario(self):
+        e = fabrica.empresa()
+        est = fabrica.funcionario(e, nome="Estagiária", cpf="111.444.777-35", matricula="0003", categoria="901",
+                                  salario=D("1500"))
+        with self.assertRaises(ErroESocial):
+            gerar_admissao(est)
+        comp = fabrica.competencia(e)
+        calcular_competencia(comp)
+        with self.assertRaisesMessage(ErroESocial, "estagiário"):
+            fechar_competencia(comp)
+
+    @override_settings(FOLHA_PRO_LABORE=True, FOLHA_S2300=True)
+    def test_botao_de_saida_do_socio(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        from esocial.models import Evento
+
+        self.client.force_login(get_user_model().objects.create_user("dp", password="x", is_staff=True))
+        e = fabrica.empresa()
+        s = fabrica.funcionario(e, nome="Sócio", cpf="390.533.447-05", matricula="0002", categoria="723")
+        self.assertContains(self.client.get(reverse("pessoal:detalhe", args=[s.pk])), reverse("pessoal:desligar", args=[s.pk]))
+        self.client.post(reverse("pessoal:desligar", args=[s.pk]), {"data_desligamento": "2026-11-30"})
+        self.assertTrue(Evento.objects.filter(tipo="S-2399", funcionario=s).exists())
+
+    def test_campos_do_estagio_fora_da_edicao_de_empregado(self):
+        from pessoal.forms import FuncionarioForm
+
+        e = fabrica.empresa()
+        f = fabrica.funcionario(e)
+        with self.settings(FOLHA_ESTAGIARIO=True):
+            self.assertFalse([c for c in FuncionarioForm(instance=f, empresa=e).fields if c.startswith("estagio_")])
+
     @override_settings(FOLHA_PRO_LABORE=True)
     def test_sem_chave_termino_e_alteracao_nao_saem(self):
         from datetime import date

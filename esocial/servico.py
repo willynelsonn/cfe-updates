@@ -58,7 +58,8 @@ def chave_tsv(funcionario) -> str:
 def _s2300_ligado(funcionario) -> bool:
     from django.conf import settings
 
-    return settings.FOLHA_S2300 and funcionario.categoria in ("723", "901")
+    return ((settings.FOLHA_S2300 and funcionario.categoria == "723")
+            or (settings.FOLHA_S2300_ESTAGIARIO and funcionario.categoria == "901"))
 
 
 def chave_s1010(rubrica) -> str:
@@ -362,7 +363,8 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     if settings.FOLHA_RPA and competencia.autonomos.exists():
         raise ErroESocial("Folha com pagamento a autônomo (RPA): o sistema ainda não envia o S-1200 do autônomo, "
                           "por isso o fechamento desta folha fica travado aqui.")
-    if not settings.FOLHA_S2300 and competencia.holerites.filter(funcionario__categoria__in=("723", "901")).exists():
+    travadas = [c for c, ligada in (("723", settings.FOLHA_S2300), ("901", settings.FOLHA_S2300_ESTAGIARIO)) if not ligada]
+    if competencia.holerites.filter(funcionario__categoria__in=travadas).exists():
         raise ErroESocial("Folha com sócio ou estagiário: " + SOCIO_SEM_ESOCIAL)
     if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():
         # shortcut: o S-1210 ainda não leva o detalhe da pensão (CPF do alimentando); conferir o leiaute S-1.3.

@@ -275,3 +275,14 @@
     });
   });
 })();
+
+// Campos do estágio só aparecem quando a categoria é 901 (estagiário).
+(function () {
+  const cat = document.getElementById("id_categoria");
+  if (!cat) return;
+  const campos = [...document.querySelectorAll('[name^="estagio_"]')].map((e) => e.closest(".campo")).filter(Boolean);
+  if (!campos.length) return;
+  const ver = () => campos.forEach((c) => { c.hidden = cat.value !== "901"; });
+  cat.addEventListener("change", ver);
+  ver();
+})();

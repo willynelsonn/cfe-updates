@@ -198,8 +198,7 @@ class DesligamentoView(EmpresaRequiredMixin, UpdateView):
     template_name = "form.html"
     extra_context = {
         "titulo": "Desligar funcionário",
-        "aviso": "Ao salvar, o desligamento (S-2299) vai automaticamente para o eSocial. Atenção: o cálculo das "
-                 "verbas rescisórias (TRCT) ainda não é feito por esta versão — calcule com o contador.",
+        "aviso": "Ao salvar, a saída vai para o eSocial (S-2299 do empregado; S-2399 do sócio ou do estagiário).",
     }
 
     def form_valid(self, form):

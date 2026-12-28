@@ -48,7 +48,8 @@ FOLHA_AFASTAMENTOS = env_bool("FOLHA_AFASTAMENTOS", False)
 FOLHA_ESTAGIARIO = env_bool("FOLHA_ESTAGIARIO", False)
 FOLHA_RPA = env_bool("FOLHA_RPA", False)
 FOLHA_S2230 = env_bool("FOLHA_S2230", False)  # envio do afastamento (doença, acidente, maternidade) ao eSocial
-FOLHA_S2300 = env_bool("FOLHA_S2300", False)  # S-2300 do sócio (723); desligada até o teste real
+FOLHA_S2300 = env_bool("FOLHA_S2300", False)  # S-2300/S-2306/S-2399 do sócio (723); desligada até o teste real
+FOLHA_S2300_ESTAGIARIO = env_bool("FOLHA_S2300_ESTAGIARIO", False)  # o mesmo para o estagiário (901)
 # Importar os lançamentos do mês por planilha: desligado até conferir com arquivo real de cliente.
 FOLHA_IMPORTAR_LANCAMENTOS = env_bool("FOLHA_IMPORTAR_LANCAMENTOS", False)
 FOLHA_REABRIR = env_bool("FOLHA_REABRIR", False)  # S-1298: reabrir folha fechada no eSocial

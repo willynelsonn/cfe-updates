@@ -15,6 +15,9 @@
       <a class="btn" href="{% url 'folha:ferias_nova' %}?funcionario={{ f.pk }}" title="Programa, calcula e envia as férias">{% icone "ferias" %} Programar férias</a>
       <a class="btn perigo" href="{% url 'folha:rescisao_nova' %}?funcionario={{ f.pk }}" title="Calcula as verbas rescisórias e envia o desligamento">{% icone "saida" %} Calcular rescisão</a>
     {% endif %}
+    {% if f.ativo and f.fora_da_clt %}
+      <a class="btn perigo" href="{% url 'pessoal:desligar' f.pk %}" title="Registra a saída do sócio ou do estagiário">{% icone "saida" %} Registrar saída</a>
+    {% endif %}
     {% if outras_empresas and not mudar_motivo %}
       <details class="mudar-empresa"><summary class="btn" title="Cadastrada na empresa errada? Leva o cadastro para a empresa certa (só antes de enviar ao eSocial)">Mudar para outra empresa</summary>
         <form method="post" action="{% url 'pessoal:mudar_empresa' f.pk %}" class="card" style="margin-top:8px"
