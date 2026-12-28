@@ -105,7 +105,9 @@ class DesligamentoForm(forms.ModelForm):
 
     def clean(self):
         dados = super().clean()
-        if not dados.get("data_desligamento") or not dados.get("motivo_desligamento"):
+        if not dados.get("data_desligamento"):
+            raise forms.ValidationError("Informe a data do desligamento.")
+        if not dados.get("motivo_desligamento") and not self.instance.fora_da_clt:  # sócio e estágio: sem motivo
             raise forms.ValidationError("Informe a data e o motivo do desligamento.")
         if dados["data_desligamento"] < self.instance.data_admissao:
             raise forms.ValidationError("O desligamento não pode ser anterior à admissão.")

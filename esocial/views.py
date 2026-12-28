@@ -99,7 +99,7 @@ def admissao(request, pk):
 def desligamento(request, pk):
     func = get_object_or_404(Funcionario, pk=pk, empresa=request.empresa)
     ev = _executar(request, lambda: gerar_desligamento(func),
-                   lambda e: f"Desligamento de {func.nome} na fila do eSocial.")
+                   lambda e: f"{e.descricao} ({e.tipo}) na fila do eSocial.")
     if ev and ev.status == "erro":
         messages.error(request, "O desligamento tem erros de validação: " + "; ".join(ev.mensagens))
     return redirect("pessoal:detalhe", pk=pk)

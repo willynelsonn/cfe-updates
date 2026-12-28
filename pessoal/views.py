@@ -198,11 +198,11 @@ class DesligamentoView(EmpresaRequiredMixin, UpdateView):
         resp = super().form_valid(form)
         if self.empresa.envio_automatico:
             try:
-                gerar_desligamento(self.object)
+                ev = gerar_desligamento(self.object)
             except ErroESocial as exc:
                 messages.warning(self.request, str(exc))
                 return resp
-            messages.success(self.request, "Desligamento (S-2299) colocado na fila do eSocial.")
+            messages.success(self.request, f"{ev.descricao} ({ev.tipo}) está na fila do eSocial.")
             if problema := tentar_processar(self.empresa):
                 messages.warning(self.request, problema)
         return resp

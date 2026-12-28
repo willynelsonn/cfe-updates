@@ -29,6 +29,8 @@ EVENTOS = {
     "S-2230": ("evtAfastTemp", 2),
     "S-2299": ("evtDeslig", 2),
     "S-2300": ("evtTSVInicio", 2),
+    "S-2306": ("evtTSVAltContr", 2),
+    "S-2399": ("evtTSVTermino", 2),
     "S-1200": ("evtRemun", 3),
     "S-1210": ("evtPgtos", 3),
     "S-1298": ("evtReabreEvPer", 3),
@@ -287,7 +289,14 @@ def s2300(funcionario):
     sub(ini, "matricula", f.matricula)  # a mesma do S-1200
     sub(ini, "codCateg", f.categoria)
     sub(ini, "dtInicio", f.data_admissao)
-    compl = sub(ini, "infoComplementares")
+    _info_complementares_tsv(ini, f)
+    return id_evento, root
+
+
+def _info_complementares_tsv(parent, f):
+    """Cargo, dados do estágio (901) e local de trabalho: iguais no S-2300 e no S-2306."""
+    empresa = f.empresa
+    compl = sub(parent, "infoComplementares")
     cargo = sub(compl, "cargoFuncao")
     sub(cargo, "nmCargo", f.cargo.nome)
     sub(cargo, "CBOCargo", f.cargo.cbo)
@@ -304,6 +313,38 @@ def s2300(funcionario):
             sub(sub(est, "ageIntegracao"), "cnpjAgntInteg", f.estagio_cnpj_agente)
         if f.estagio_cpf_supervisor:
             sub(sub(est, "supervisorEstagio"), "cpfSupervisor", f.estagio_cpf_supervisor)
+    local = sub(compl, "localTrabGeral")  # leiaute: obrigatório para 723 e 901
+    sub(local, "tpInsc", 1 if empresa.tp_insc == 1 else 3)
+    sub(local, "nrInsc", empresa.nr_insc)
+
+
+def _ide_tsv(evt, f):
+    ide = sub(evt, "ideTrabSemVinculo")
+    sub(ide, "cpfTrab", f.cpf)
+    sub(ide, "matricula", f.matricula)  # a mesma do S-2300
+
+
+def s2306(funcionario, data, recibo=""):
+    """Alteração contratual do TSVE: manda o retrato atual de cargo, estágio e local de trabalho."""
+    f = funcionario
+    id_evento, root, evt = _raiz("S-2306", f.empresa)
+    _ide_evento(evt, f.empresa, retif=1, recibo=recibo)
+    _ide_empregador(evt, f.empresa)
+    _ide_tsv(evt, f)
+    alt = sub(evt, "infoTSVAlteracao")
+    sub(alt, "dtAlteracao", data)
+    _info_complementares_tsv(alt, f)
+    return id_evento, root
+
+
+def s2399(funcionario):
+    """Término do TSVE. Para 723 e 901 o leiaute proíbe motivo, pensão e verbas (são só do 721)."""
+    f = funcionario
+    id_evento, root, evt = _raiz("S-2399", f.empresa)
+    _ide_evento(evt, f.empresa, retif=1)
+    _ide_empregador(evt, f.empresa)
+    _ide_tsv(evt, f)
+    sub(sub(evt, "infoTSVTermino"), "dtTerm", f.data_desligamento)
     return id_evento, root
 
 

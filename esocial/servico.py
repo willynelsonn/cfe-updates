@@ -206,6 +206,13 @@ def exigir_tabela_do_ano(ano: int):
 def gerar_desligamento(funcionario) -> Evento:
     from folha.models import Rescisao
 
+    if _s2300_ligado(funcionario):
+        if not funcionario.data_desligamento:
+            raise ErroESocial("Informe a data de saída no cadastro.")
+        return _registrar(
+            funcionario.empresa, "S-2399", f"Término de {funcionario.nome}", *xe.s2399(funcionario),
+            chave=f"S-2399:func:{funcionario.pk}", depende=_dep_admissao(funcionario), funcionario=funcionario,
+        )
     if funcionario.fora_da_clt:
         raise ErroESocial(SOCIO_SEM_ESOCIAL)
     if not funcionario.data_desligamento or not funcionario.motivo_desligamento:
@@ -225,6 +232,8 @@ def gerar_desligamento(funcionario) -> Evento:
 
 CAMPOS_S2205 = {"nome", "sexo", "raca_cor", "estado_civil", "grau_instrucao", "nome_social", "cep", "logradouro",
                 "numero", "complemento", "bairro", "cod_municipio", "uf", "telefone", "email"}
+CAMPOS_S2306 = {"cargo", "estagio_obrigatorio", "estagio_nivel", "estagio_area", "estagio_apolice",
+                "estagio_termino_previsto", "estagio_cnpj_instituicao", "estagio_cnpj_agente", "estagio_cpf_supervisor"}
 CAMPOS_S2206 = {"cargo", "salario", "categoria", "tipo_contrato", "data_termino", "horas_semanais", "tipo_jornada",
                 "descricao_jornada"}
 
@@ -235,19 +244,22 @@ def gerar_alteracoes(funcionario, campos: set[str], data: date) -> list[Evento]:
     Admissão ainda não transmitida é gerada de novo com os dados novos; sem admissão no eSocial, nada sai.
     Banco, Pix, VT e benefícios não vão ao eSocial."""
     f = funcionario
-    if f.fora_da_clt:
+    tsv = _s2300_ligado(f)
+    if f.fora_da_clt and not tsv:
         return []
-    pessoais, contrato = bool(campos & CAMPOS_S2205), bool(campos & CAMPOS_S2206)
+    pessoais, contrato = bool(campos & CAMPOS_S2205), bool(campos & (CAMPOS_S2306 if tsv else CAMPOS_S2206))
     if not (pessoais or contrato):
         return []
     if not f.esocial_ja_cadastrado:
-        adm = eventos_do_ambiente(f.empresa).filter(chave=chave_admissao(f)).order_by("-criado_em", "-pk").first()
+        chave = chave_tsv(f) if tsv else chave_admissao(f)
+        adm = eventos_do_ambiente(f.empresa).filter(chave=chave).order_by("-criado_em", "-pk").first()
         if adm is None:
             return []
         if adm.corrigivel or adm.status == "pendente":
             return [gerar_admissao(f)]
     return [*([gerar_alteracao_cadastral(f, data)] if pessoais else []),
-            *([gerar_alteracao_contratual(f, data)] if contrato else [])]
+            *([(_alteracao("S-2306", "Contrato", xe.s2306, f, data, _problemas_estagio(f)) if tsv
+                else gerar_alteracao_contratual(f, data))] if contrato else [])]
 
 
 def _alteracao(tipo, descricao, montar, f, data, problemas) -> Evento:
@@ -415,11 +427,15 @@ def regerar(evento: Evento) -> Evento:
         raise ErroESocial("Só eventos com erro ou rejeitados podem ser gerados novamente.")
     if evento.tipo in ("S-2200", "S-2300") and evento.funcionario:
         return gerar_admissao(evento.funcionario)
-    if evento.tipo == "S-2299" and evento.funcionario:
+    if evento.tipo in ("S-2299", "S-2399") and evento.funcionario:
         return gerar_desligamento(evento.funcionario)
-    if evento.tipo in ("S-2205", "S-2206") and evento.funcionario:
+    if evento.tipo in ("S-2205", "S-2206", "S-2306") and evento.funcionario:
+        data = date.fromisoformat(evento.chave.rsplit(":", 1)[1])
+        if evento.tipo == "S-2306":
+            f = evento.funcionario
+            return _alteracao("S-2306", "Contrato", xe.s2306, f, data, _problemas_estagio(f))
         gerar = gerar_alteracao_cadastral if evento.tipo == "S-2205" else gerar_alteracao_contratual
-        return gerar(evento.funcionario, date.fromisoformat(evento.chave.rsplit(":", 1)[1]))
+        return gerar(evento.funcionario, data)
     if evento.tipo == "S-2230" and evento.ferias:
         return gerar_ferias(evento.ferias)
     if evento.tipo in {"S-1000", "S-1005", "S-1020", "S-1010"}:

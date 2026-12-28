@@ -107,3 +107,84 @@ class S2300EstagiarioTest(TestCase):
         s1200 = next(e for e in fechar_competencia(comp) if e.tipo == "S-1200")
         self.assertEqual(s1200.status, "pendente", s1200.mensagens)
         self.assertIn(f"S-2300:func:{self.est.pk}", s1200.depende)
+
+
+@override_settings(FOLHA_PRO_LABORE=True, FOLHA_ESTAGIARIO=True, FOLHA_S2300=True)
+class TerminoEAlteracaoTsvTest(TestCase):
+    def setUp(self):
+        from datetime import date
+
+        from esocial.models import Evento
+
+        self.e = fabrica.empresa()
+        self.s = fabrica.funcionario(self.e, nome="Sócio", cpf="390.533.447-05", matricula="0002", categoria="723")
+        self.est = fabrica.funcionario(
+            self.e, nome="Estagiária", cpf="111.444.777-35", matricula="0003", categoria="901",
+            estagio_nivel=2, estagio_termino_previsto=date(2027, 12, 31), estagio_cnpj_instituicao="11222333000181")
+        for f in (self.s, self.est):
+            gerar_admissao(f)
+        Evento.objects.update(status="aceito", recibo="1.1.0000000000000000001")
+
+    def test_s2300_leva_o_local_de_trabalho(self):
+        from esocial.models import Evento
+
+        self.assertIn("<localTrabGeral>", Evento.objects.get(tipo="S-2300", funcionario=self.s).xml)
+
+    def test_termino_do_socio_e_do_estagiario(self):
+        from datetime import date
+
+        from esocial.servico import gerar_desligamento
+
+        for f in (self.s, self.est):
+            f.data_desligamento = date(2026, 11, 30)
+            f.save()
+            ev = gerar_desligamento(f)
+            self.assertEqual((ev.tipo, ev.status), ("S-2399", "pendente"), ev.mensagens)
+            self.assertIn("<dtTerm>2026-11-30</dtTerm>", ev.xml)
+            self.assertIn(f"<matricula>{f.matricula}</matricula>", ev.xml)
+            self.assertIn(f"S-2300:func:{f.pk}", ev.depende)
+            for proibido in ("mtvDesligTSV", "pensAlim", "verbasResc"):  # leiaute: só para 721 (e 201/202)
+                self.assertNotIn(proibido, ev.xml)
+
+    def test_alteracao_do_estagiario_e_dados_pessoais_do_socio(self):
+        from datetime import date
+
+        from esocial.servico import gerar_alteracoes
+
+        evs = gerar_alteracoes(self.est, {"estagio_termino_previsto"}, date(2026, 12, 1))
+        self.assertEqual([(e.tipo, e.status) for e in evs], [("S-2306", "pendente")], [e.mensagens for e in evs])
+        self.assertIn("<infoEstagiario>", evs[0].xml)
+        evs = gerar_alteracoes(self.s, {"logradouro", "cargo"}, date(2026, 12, 1))
+        self.assertEqual(sorted((e.tipo, e.status) for e in evs), [("S-2205", "pendente"), ("S-2306", "pendente")],
+                         [e.mensagens for e in evs])
+
+    def test_s2300_pendente_e_refeito_ao_mudar_o_cadastro(self):
+        from datetime import date
+
+        from esocial.models import Evento
+        from esocial.servico import gerar_alteracoes
+
+        Evento.objects.filter(tipo="S-2300", funcionario=self.s).update(status="pendente", recibo="")
+        evs = gerar_alteracoes(self.s, {"logradouro"}, date(2026, 12, 1))
+        self.assertEqual([e.tipo for e in evs], ["S-2300"])
+
+    def test_desligar_socio_sem_motivo_da_clt(self):
+        from pessoal.forms import DesligamentoForm
+
+        form = DesligamentoForm(data={"data_desligamento": "2026-11-30"}, instance=self.s)
+        self.assertTrue(form.is_valid(), form.errors)
+
+
+class TsvChaveDesligadaTest(TestCase):
+    @override_settings(FOLHA_PRO_LABORE=True)
+    def test_sem_chave_termino_e_alteracao_nao_saem(self):
+        from datetime import date
+
+        from esocial.servico import gerar_alteracoes, gerar_desligamento
+
+        e = fabrica.empresa()
+        s = fabrica.funcionario(e, nome="Sócio", cpf="390.533.447-05", matricula="0002", categoria="723",
+                                data_desligamento=date(2026, 11, 30))
+        self.assertEqual(gerar_alteracoes(s, {"logradouro"}, date(2026, 12, 1)), [])
+        with self.assertRaises(ErroESocial):
+            gerar_desligamento(s)
