@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db import models
 
 from empresas.models import Empresa
-from empresas.validators import formatar_cpf, so_digitos, validar_cpf
+from empresas.validators import formatar_cpf, normalizar_cnpj, so_digitos, validar_cnpj, validar_cpf
 
 PARTICULAS = {"da", "de", "do", "das", "dos", "e", "di", "du", "del", "van", "von"}
 
@@ -167,6 +167,20 @@ class Funcionario(models.Model):
     motivo_desligamento = models.CharField(max_length=2, choices=MOTIVO_DESLIGAMENTO, blank=True)
     aviso_previo_indenizado = models.BooleanField("aviso prévio indenizado", default=False)
 
+    # Estágio (categoria 901): vai no S-2300 (grupo infoEstagiario do leiaute S-1.3).
+    NIVEL_ESTAGIO = [(1, "Fundamental"), (2, "Médio"), (3, "Formação profissional"), (4, "Superior"), (8, "Especial")]
+    estagio_obrigatorio = models.BooleanField("estágio obrigatório (exigido pelo curso)", default=False)
+    estagio_nivel = models.PositiveSmallIntegerField("nível do estágio", choices=NIVEL_ESTAGIO, null=True, blank=True)
+    estagio_area = models.CharField("área de atuação do estágio", max_length=100, blank=True)
+    estagio_apolice = models.CharField("número da apólice de seguro do estágio", max_length=30, blank=True)
+    estagio_termino_previsto = models.DateField("término previsto do estágio", null=True, blank=True)
+    estagio_cnpj_instituicao = models.CharField("CNPJ da instituição de ensino", max_length=18, blank=True,
+                                                validators=[validar_cnpj])
+    estagio_cnpj_agente = models.CharField("CNPJ do agente de integração (se houver)", max_length=18, blank=True,
+                                           validators=[validar_cnpj])
+    estagio_cpf_supervisor = models.CharField("CPF do supervisor do estágio", max_length=14, blank=True,
+                                              validators=[validar_cpf])
+
     esocial_ja_cadastrado = models.BooleanField(
         "admissão já enviada ao eSocial por outro sistema", default=False,
         help_text="Marque para funcionários que já têm S-2200 aceito (ex.: enviados pelo Domínio).",
@@ -190,6 +204,9 @@ class Funcionario(models.Model):
         self.cpf = so_digitos(self.cpf)
         self.cep = so_digitos(self.cep)
         self.telefone = so_digitos(self.telefone)
+        self.estagio_cnpj_instituicao = normalizar_cnpj(self.estagio_cnpj_instituicao)
+        self.estagio_cnpj_agente = normalizar_cnpj(self.estagio_cnpj_agente)
+        self.estagio_cpf_supervisor = so_digitos(self.estagio_cpf_supervisor)
         super().save(*args, **kwargs)
 
     @property

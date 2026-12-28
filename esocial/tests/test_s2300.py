@@ -65,14 +65,45 @@ class S2300SocioTest(TestCase):
         from esocial.models import Evento
 
         self.client.force_login(get_user_model().objects.create_user("dp", password="x", is_staff=True))
-        self.assertContains(self.client.get(reverse("pessoal:detalhe", args=[self.s.pk])), "Enviar sócio ao eSocial")
+        self.assertContains(self.client.get(reverse("pessoal:detalhe", args=[self.s.pk])), "Enviar ao eSocial (S-2300)")
         self.client.post(reverse("esocial:admissao", args=[self.s.pk]))
         self.assertTrue(Evento.objects.filter(tipo="S-2300", funcionario=self.s, status="pendente").exists())
 
-    @override_settings(FOLHA_S2300=True, FOLHA_ESTAGIARIO=True)
-    def test_estagiario_continua_travado(self):
-        fabrica.funcionario(self.e, nome="Estagiária", cpf="111.444.777-35", matricula="0003", categoria="901",
-                            salario=D("1500"))
-        calcular_competencia(self.comp)
-        with self.assertRaisesMessage(ErroESocial, "estagiário"):
-            fechar_competencia(self.comp)
+
+
+@override_settings(FOLHA_ESTAGIARIO=True, FOLHA_S2300=True)
+class S2300EstagiarioTest(TestCase):
+    def setUp(self):
+        from datetime import date
+
+        self.e = fabrica.empresa()
+        self.est = fabrica.funcionario(
+            self.e, nome="Estagiária", cpf="111.444.777-35", matricula="0003", categoria="901", salario=D("1500"),
+            estagio_obrigatorio=True, estagio_nivel=4, estagio_termino_previsto=date(2027, 12, 31),
+            estagio_cnpj_instituicao="11.222.333/0001-81", estagio_cpf_supervisor="529.982.247-25",
+        )
+
+    def test_s2300_do_estagiario_valido_no_xsd(self):
+        ev = gerar_admissao(self.est)
+        self.assertEqual((ev.tipo, ev.status), ("S-2300", "pendente"), ev.mensagens)
+        for trecho in ("<codCateg>901</codCateg>", "<natEstagio>O</natEstagio>", "<nivEstagio>4</nivEstagio>",
+                       "<dtPrevTerm>2027-12-31</dtPrevTerm>", "<cnpjInstEnsino>11222333000181</cnpjInstEnsino>",
+                       "<cpfSupervisor>52998224725</cpfSupervisor>"):
+            self.assertIn(trecho, ev.xml)
+        self.assertNotIn("<ageIntegracao>", ev.xml)
+
+    def test_sem_dados_do_estagio_entra_com_erro(self):
+        self.est.estagio_nivel = None
+        self.est.estagio_cnpj_instituicao = ""
+        self.est.save()
+        ev = gerar_admissao(self.est)
+        self.assertEqual(ev.status, "erro")
+        self.assertTrue(any("nível do estágio" in m for m in ev.mensagens), ev.mensagens)
+        self.assertTrue(any("instituição de ensino" in m for m in ev.mensagens), ev.mensagens)
+
+    def test_folha_com_estagiario_fecha(self):
+        comp = fabrica.competencia(self.e)
+        calcular_competencia(comp)
+        s1200 = next(e for e in fechar_competencia(comp) if e.tipo == "S-1200")
+        self.assertEqual(s1200.status, "pendente", s1200.mensagens)
+        self.assertIn(f"S-2300:func:{self.est.pk}", s1200.depende)

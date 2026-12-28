@@ -268,7 +268,7 @@ def s2206(funcionario, data, recibo=""):
 
 
 def s2300(funcionario):
-    """Início de trabalhador sem vínculo (TSVE). Por ora só o sócio (723): sem natAtividade, FGTS e estágio."""
+    """Início de trabalhador sem vínculo (TSVE): sócio (723) e estagiário (901). Sem natAtividade e FGTS."""
     f = funcionario
     empresa = f.empresa
     id_evento, root, evt = _raiz("S-2300", empresa)
@@ -287,9 +287,23 @@ def s2300(funcionario):
     sub(ini, "matricula", f.matricula)  # a mesma do S-1200
     sub(ini, "codCateg", f.categoria)
     sub(ini, "dtInicio", f.data_admissao)
-    cargo = sub(sub(ini, "infoComplementares"), "cargoFuncao")
+    compl = sub(ini, "infoComplementares")
+    cargo = sub(compl, "cargoFuncao")
     sub(cargo, "nmCargo", f.cargo.nome)
     sub(cargo, "CBOCargo", f.cargo.cbo)
+    if f.categoria == "901":
+        est = sub(compl, "infoEstagiario")
+        sub(est, "natEstagio", "O" if f.estagio_obrigatorio else "N")
+        opt(est, "nivEstagio", f.estagio_nivel)
+        opt(est, "areaAtuacao", f.estagio_area)
+        opt(est, "nrApol", f.estagio_apolice)
+        sub(est, "dtPrevTerm", f.estagio_termino_previsto)
+        # shortcut: só instituição brasileira (CNPJ); a estrangeira (nome e endereço) fica para quando aparecer.
+        opt(sub(est, "instEnsino"), "cnpjInstEnsino", f.estagio_cnpj_instituicao)
+        if f.estagio_cnpj_agente:
+            sub(sub(est, "ageIntegracao"), "cnpjAgntInteg", f.estagio_cnpj_agente)
+        if f.estagio_cpf_supervisor:
+            sub(sub(est, "supervisorEstagio"), "cpfSupervisor", f.estagio_cpf_supervisor)
     return id_evento, root
 
 

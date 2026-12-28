@@ -37,6 +37,9 @@ class FuncionarioForm(forms.ModelForm):
         self.fields["cod_municipio"].help_text = "Preenchido pelo CEP. Só mexa se o CEP não for encontrado."
         from django.conf import settings
 
+        if not (settings.FOLHA_ESTAGIARIO or self.instance.categoria == "901"):
+            for campo in [c for c in self.fields if c.startswith("estagio_")]:
+                del self.fields[campo]
         for cod, ligado in (("723", settings.FOLHA_PRO_LABORE), ("901", settings.FOLHA_ESTAGIARIO)):
             if not ligado and self.instance.categoria != cod:
                 self.fields["categoria"].choices = [c for c in self.fields["categoria"].choices if c[0] != cod]
@@ -48,7 +51,8 @@ class FuncionarioForm(forms.ModelForm):
     class Meta:
         model = Funcionario
         exclude = ["empresa", "data_desligamento", "motivo_desligamento", "aviso_previo_indenizado"]
-        widgets = {"data_nascimento": DATA, "data_admissao": DATA, "data_termino": DATA, "ferias_quitadas_ate": DATA}
+        widgets = {"data_nascimento": DATA, "data_admissao": DATA, "data_termino": DATA, "ferias_quitadas_ate": DATA,
+                   "estagio_termino_previsto": DATA}
 
     def clean_ferias_quitadas_ate(self):
         data = self.cleaned_data.get("ferias_quitadas_ate")

@@ -58,7 +58,7 @@ def chave_tsv(funcionario) -> str:
 def _s2300_ligado(funcionario) -> bool:
     from django.conf import settings
 
-    return settings.FOLHA_S2300 and funcionario.categoria == "723"
+    return settings.FOLHA_S2300 and funcionario.categoria in ("723", "901")
 
 
 def chave_s1010(rubrica) -> str:
@@ -152,7 +152,7 @@ SOCIO_SEM_ESOCIAL = ("Sócio e estagiário vão ao eSocial pelo S-2300, que aind
 
 def gerar_admissao(funcionario) -> Evento:
     if _s2300_ligado(funcionario):
-        return gerar_inicio_socio(funcionario)
+        return gerar_inicio_tsv(funcionario)
     if funcionario.fora_da_clt:
         raise ErroESocial(SOCIO_SEM_ESOCIAL)
     if not funcionario.empresa.cnpj_sindicato:
@@ -168,15 +168,31 @@ def gerar_admissao(funcionario) -> Evento:
     )
 
 
-def gerar_inicio_socio(funcionario) -> Evento:
-    """S-2300 do sócio: o S-1200 dele espera este evento ser aceito."""
+def _problemas_estagio(f) -> list[str]:
+    """O que o leiaute exige do estagiário e falta no cadastro."""
+    if f.categoria != "901":
+        return []
+    faltas = [rotulo for rotulo, ok in (
+        ("o nível do estágio", f.estagio_nivel),
+        ("o término previsto do estágio", f.estagio_termino_previsto),
+        ("o CNPJ da instituição de ensino", f.estagio_cnpj_instituicao),
+    ) if not ok]
+    problemas = [f"Complete no cadastro {r}." for r in faltas]
+    if f.estagio_termino_previsto and f.estagio_termino_previsto <= f.data_admissao:
+        problemas.append("O término previsto do estágio deve ser depois do início.")
+    return problemas
+
+
+def gerar_inicio_tsv(funcionario) -> Evento:
+    """S-2300 do sócio ou do estagiário: o S-1200 dele espera este evento ser aceito."""
+    quem = "sócio" if funcionario.categoria == "723" else "estagiário"
     if funcionario.esocial_ja_cadastrado:
-        raise ErroESocial("Este sócio está marcado como já cadastrado no eSocial por outro sistema.")
+        raise ErroESocial(f"Este {quem} está marcado como já cadastrado no eSocial por outro sistema.")
     empresa = funcionario.empresa
     return _registrar(
-        empresa, "S-2300", f"Início do sócio {funcionario.nome}", *xe.s2300(funcionario),
+        empresa, "S-2300", f"Início do {quem} {funcionario.nome}", *xe.s2300(funcionario),
         chave=chave_tsv(funcionario), depende=_deps_empresa(empresa, "S-1000", "S-1005", "S-1020"),
-        funcionario=funcionario,
+        problemas=_problemas_estagio(funcionario), funcionario=funcionario,
     )
 
 
@@ -291,8 +307,7 @@ def fechar_competencia(competencia: Competencia, transmitir_dctfweb: bool = Fals
     if settings.FOLHA_RPA and competencia.autonomos.exists():
         raise ErroESocial("Folha com pagamento a autônomo (RPA): o sistema ainda não envia o S-1200 do autônomo, "
                           "por isso o fechamento desta folha fica travado aqui.")
-    travadas = ("901",) if settings.FOLHA_S2300 else ("723", "901")
-    if competencia.holerites.filter(funcionario__categoria__in=travadas).exists():
+    if not settings.FOLHA_S2300 and competencia.holerites.filter(funcionario__categoria__in=("723", "901")).exists():
         raise ErroESocial("Folha com sócio ou estagiário: " + SOCIO_SEM_ESOCIAL)
     if settings.FOLHA_PENSAO and competencia.holerites.filter(itens__rubrica__papel="pensao").exists():
         # shortcut: o S-1210 ainda não leva o detalhe da pensão (CPF do alimentando); conferir o leiaute S-1.3.
