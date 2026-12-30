@@ -2,14 +2,17 @@
 
 from datetime import date
 from importlib import import_module
+from unittest import mock
 
 from django.apps import apps
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from empresas.models import Empresa
 from esocial.models import Evento
-from esocial.servico import eventos_do_ambiente, gerar_admissao, regerar, sincronizar_tabelas
+from esocial.servico import (eventos_do_ambiente, fechar_competencia, gerar_admissao, regerar, sincronizar_tabelas,
+                             transmitir_pendentes)
 from folha.models import Rubrica
+from folha.servico import calcular_competencia
 from folha.tests import fabrica
 
 CHAVE = "S-1010:1090"
@@ -51,6 +54,27 @@ class NaturezaProLaboreTest(TestCase):
         self.eventos().update(status="aceito")
         sincronizar_tabelas(self.e)
         self.assertEqual(self.eventos().count(), 2)
+
+    @override_settings(FOLHA_S2300=True)
+    def test_folha_do_socio_espera_a_alteracao(self):
+        socio = fabrica.funcionario(self.e, categoria="723", esocial_ja_cadastrado=True)
+        Evento.objects.update(status="aceito")
+        self.migrar()
+        comp = fabrica.competencia(self.e)
+        calcular_competencia(comp)
+        fechar_competencia(comp)
+
+        def enviados():
+            saida = []
+            with mock.patch("esocial.servico._enviar", side_effect=lambda emp, g, evs, cert: saida.extend(evs)):
+                transmitir_pendentes(self.e, cert=object())
+            return {(ev.tipo, ev.funcionario_id) for ev in saida}
+
+        primeira = enviados()
+        self.assertIn(("S-1010", None), primeira)
+        self.assertNotIn(("S-1200", socio.pk), primeira)
+        Evento.objects.filter(tipo="S-1010").update(status="aceito")
+        self.assertIn(("S-1200", socio.pk), enviados())
 
     def test_outras_rubricas_nao_mudam(self):
         antes = Evento.objects.exclude(chave=CHAVE).count()

@@ -54,8 +54,8 @@ class Empresa(models.Model):
     ]
     GRUPO_ESOCIAL = [
         (1, "1º grupo (faturou mais de R$ 78 milhões em 2016)"),
-        (2, "2º grupo (demais empresas, fora do Simples)"),
-        (3, "3º grupo (Simples Nacional, MEI, entidades sem fins lucrativos e pessoa física)"),
+        (2, "2º grupo (até R$ 78 milhões em 2016 e fora do Simples em 01/07/2018)"),
+        (3, "3º grupo (no Simples em 01/07/2018, ou desde a abertura se abriu depois; sem fins lucrativos; pessoa física)"),
     ]
     # Início dos eventos não periódicos (Portaria Conjunta SEPRT/RFB/ME 71/2021, art. 4º).
     INICIO_NAO_PERIODICOS = {1: date(2018, 3, 1), 2: date(2018, 10, 10), 3: date(2019, 4, 10)}

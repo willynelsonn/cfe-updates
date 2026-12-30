@@ -68,7 +68,8 @@ TERMOS = {
     "grupo_esocial": {
         "titulo": "Grupo do eSocial",
         "o_que_e": "O grupo que define desde quando a empresa informa admissões, sócios e afastamentos ao eSocial.",
-        "como_preencher": "1º grupo: 01/03/2018. 2º grupo: 10/10/2018. 3º grupo (inclui o Simples): 10/04/2019. "
+        "como_preencher": "1º grupo: 01/03/2018. 2º grupo: 10/10/2018. 3º grupo: 10/04/2019. "
+                          "Vale a situação de 01/07/2018, não a de hoje: quem entrou no Simples depois é do 2º grupo. "
                           "Só é preciso se algum sócio começou entre 01/03/2018 e 09/04/2019.",
         "por_que": "Quem começou antes dessa data entra no eSocial como cadastramento inicial.",
     },

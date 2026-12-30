@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='empresa',
             name='grupo_esocial',
-            field=models.PositiveSmallIntegerField(blank=True, choices=[(1, '1º grupo (faturou mais de R$ 78 milhões em 2016)'), (2, '2º grupo (demais empresas, fora do Simples)'), (3, '3º grupo (Simples Nacional, MEI, entidades sem fins lucrativos e pessoa física)')], help_text='Só é preciso se algum sócio começou entre 01/03/2018 e 09/04/2019.', null=True, verbose_name='grupo do eSocial'),
+            field=models.PositiveSmallIntegerField(blank=True, choices=[(1, '1º grupo (faturou mais de R$ 78 milhões em 2016)'), (2, '2º grupo (até R$ 78 milhões em 2016 e fora do Simples em 01/07/2018)'), (3, '3º grupo (no Simples em 01/07/2018, ou desde a abertura se abriu depois; sem fins lucrativos; pessoa física)')], help_text='Só é preciso se algum sócio começou entre 01/03/2018 e 09/04/2019.', null=True, verbose_name='grupo do eSocial'),
         ),
     ]
