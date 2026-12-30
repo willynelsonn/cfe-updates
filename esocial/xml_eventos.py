@@ -153,13 +153,13 @@ def s1005(empresa):
     return id_evento, root
 
 
-def s1010(empresa, rubrica):
-    """Tabela de rubricas."""
+def s1010(empresa, rubrica, operacao="inclusao"):
+    """Tabela de rubricas. ``operacao``: inclusao ou alteracao (rubrica já aceita)."""
     id_evento, root, evt = _raiz("S-1010", empresa)
     _ide_evento(evt, empresa)
     _ide_empregador(evt, empresa)
     info = sub(evt, "infoRubrica")
-    inc = sub(info, "inclusao")
+    inc = sub(info, operacao)
     ide = sub(inc, "ideRubrica")
     sub(ide, "codRubr", rubrica.codigo)
     sub(ide, "ideTabRubr", rubrica.ide_tab_rubr)
@@ -285,7 +285,7 @@ def s2300(funcionario):
     sub(nasc, "paisNac", "105")
     _endereco_dependentes_contato(trab, f, sexo_dep=False)  # o S-2300 não tem sexoDep
     ini = sub(evt, "infoTSVInicio")
-    sub(ini, "cadIni", "N")
+    sub(ini, "cadIni", "S" if empresa.cadastramento_inicial(f.data_admissao) else "N")
     sub(ini, "matricula", f.matricula)  # a mesma do S-1200
     sub(ini, "codCateg", f.categoria)
     sub(ini, "dtInicio", f.data_admissao)

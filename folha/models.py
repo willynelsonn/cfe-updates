@@ -178,8 +178,8 @@ RUBRICAS_PADRAO = [
 # Só é criada com FOLHA_PENSAO ligada: criar antes mandaria o S-1010 dela ao eSocial sem uso.
 # Natureza 9213 e codIncIRRF 51 (pensão alimentícia) a confirmar na Tabela 03 / Tabela 21.
 RUBRICA_PENSAO = ("9213", "Pensão alimentícia", 2, "9213", "00", "51", "00", "pensao")
-# Só com FOLHA_PRO_LABORE ligada. Natureza 1000 a confirmar pelo escritório antes do eSocial do sócio.
-RUBRICA_PRO_LABORE = ("1090", "Pró-labore", 1, "1000", "11", "11", "00", "pro_labore")
+# Só com FOLHA_PRO_LABORE ligada. Natureza 3508: retiradas (pró-labore) de proprietários ou sócios (Tabela 03).
+RUBRICA_PRO_LABORE = ("1090", "Pró-labore", 1, "3508", "11", "11", "00", "pro_labore")
 # Só com FOLHA_AFASTAMENTOS ligada. Natureza 4050 e codIncCP 21 a confirmar.
 # Só com FOLHA_ESTAGIARIO ligada. Naturezas 1350 e 1810 e incidências a confirmar.
 RUBRICAS_ESTAGIO = [

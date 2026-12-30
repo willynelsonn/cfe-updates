@@ -65,6 +65,13 @@ TERMOS = {
         "como_preencher": "Ano e mês no formato AAAA-MM (ex.: 2026-01).",
         "por_que": "Os eventos de tabela (empresa, rubricas, lotação) são enviados com essa data de início.",
     },
+    "grupo_esocial": {
+        "titulo": "Grupo do eSocial",
+        "o_que_e": "O grupo que define desde quando a empresa informa admissões, sócios e afastamentos ao eSocial.",
+        "como_preencher": "1º grupo: 01/03/2018. 2º grupo: 10/10/2018. 3º grupo (inclui o Simples): 10/04/2019. "
+                          "Só é preciso se algum sócio começou entre 01/03/2018 e 09/04/2019.",
+        "por_que": "Quem começou antes dessa data entra no eSocial como cadastramento inicial.",
+    },
     "ambiente": {
         "titulo": "Ambiente do eSocial",
         "o_que_e": "Produção é o eSocial de verdade; produção restrita é o ambiente de testes do governo.",
@@ -152,7 +159,8 @@ TERMOS = {
     "admissao": {
         "titulo": "Data de admissão",
         "o_que_e": "Primeiro dia de trabalho registrado na carteira.",
-        "como_preencher": "O dia em que a pessoa começou de fato, mesmo em experiência.",
+        "como_preencher": "O dia em que a pessoa começou de fato, mesmo em experiência. "
+                          "Sócio: o dia em que começou a trabalhar na empresa, que pode não ser o do contrato social.",
         "por_que": "A admissão precisa ir ao eSocial até o dia anterior ao início do trabalho.",
     },
     "esocial_ja_cadastrado": {
@@ -209,7 +217,8 @@ TERMOS = {
 CAMPOS = {
     "class_trib": "class_trib", "simples_anexo_iv": "simples_anexo_iv", "cnae": "cnae", "fpas": "fpas",
     "cod_terceiros": "cod_terceiros", "aliq_terceiros": "aliq_terceiros", "aliq_rat": "rat", "fap": "fap",
-    "cnpj_sindicato": "sindicato", "inicio_esocial": "inicio_esocial", "ambiente_esocial": "ambiente",
+    "cnpj_sindicato": "sindicato", "inicio_esocial": "inicio_esocial",
+    "grupo_esocial": "grupo_esocial", "ambiente_esocial": "ambiente",
     "transmissor_cnpj": "transmissor", "envio_automatico": "envio_automatico", "esocial_ja_iniciado": "ja_iniciado",
     "categoria": "categoria", "cargo": "cbo", "cbo": "cbo", "tipo_jornada": "jornada", "descricao_jornada": "jornada",
     "horario": "jornada", "horas_semanais": "horas_semanais", "insalubridade": "insalubridade",

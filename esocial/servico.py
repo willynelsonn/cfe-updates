@@ -140,6 +140,12 @@ def sincronizar_tabelas(empresa) -> list[Evento]:
         if not _ja_existe(empresa, chave):
             eventos.append(_registrar(empresa, "S-1010", f"Rubrica {rub}", *xe.s1010(empresa, rub),
                                       chave=chave, depende=_deps_empresa(empresa, "S-1000")))
+        elif rub.papel == "pro_labore":  # foi ao eSocial com a natureza 1000: corrige com uma alteração
+            ultimo = (eventos_do_ambiente(empresa).filter(chave=chave, status__in=ATIVOS)
+                      .order_by("-criado_em", "-pk").first())
+            if ultimo.status == "aceito" and f"<natRubr>{rub.natureza}</natRubr>" not in ultimo.xml:
+                eventos.append(_registrar(empresa, "S-1010", f"Alteração da rubrica {rub}",
+                                          *xe.s1010(empresa, rub, "alteracao"), chave=chave))
     return eventos
 
 
@@ -184,6 +190,13 @@ def _problemas_estagio(f) -> list[str]:
     return problemas
 
 
+def _problemas_inicio(f) -> list[str]:
+    if f.empresa.cadastramento_inicial(f.data_admissao) is None:
+        return ["Informe o grupo do eSocial no cadastro da empresa: a data de início desta pessoa fica entre "
+                "01/03/2018 e 09/04/2019, e o grupo diz se ela entra como cadastramento inicial."]
+    return []
+
+
 def gerar_inicio_tsv(funcionario) -> Evento:
     """S-2300 do sócio ou do estagiário: o S-1200 dele espera este evento ser aceito."""
     quem = "sócio" if funcionario.categoria == "723" else "estagiário"
@@ -193,7 +206,7 @@ def gerar_inicio_tsv(funcionario) -> Evento:
     return _registrar(
         empresa, "S-2300", f"Início do {quem} {funcionario.nome}", *xe.s2300(funcionario),
         chave=chave_tsv(funcionario), depende=_deps_empresa(empresa, "S-1000", "S-1005", "S-1020"),
-        problemas=_problemas_estagio(funcionario), funcionario=funcionario,
+        problemas=_problemas_estagio(funcionario) + _problemas_inicio(funcionario), funcionario=funcionario,
     )
 
 
@@ -536,9 +549,9 @@ def transmitir_pendentes(empresa, cert: Certificado | None = None) -> list[Lote]
     cert = cert or certificado_da_empresa(empresa)
     meus = eventos_do_ambiente(empresa)  # pendente gerado em testes nunca vai à produção (o XML diz tpAmb 2)
     aceitas = set(meus.filter(status="aceito").values_list("chave", flat=True))
-    # Eventos da folha (reabertura S-1298): vale o último de cada chave; o aceite antigo não conta
+    # Eventos da folha (reabertura S-1298) e rubricas (alteração): vale o último de cada chave; o aceite antigo não conta
     # enquanto a retificação não for aceita. As demais chaves seguem a regra de sempre.
-    periodicos = dict(meus.filter(tipo__in=("S-1200", "S-1210", "S-1299")).exclude(chave="")
+    periodicos = dict(meus.filter(tipo__in=("S-1010", "S-1200", "S-1210", "S-1299")).exclude(chave="")
                       .order_by("criado_em", "pk").values_list("chave", "status"))
     aceitas -= {chave for chave, status in periodicos.items() if status != "aceito"}
     prontos: dict[int, list[Evento]] = defaultdict(list)

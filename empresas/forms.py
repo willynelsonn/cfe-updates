@@ -10,7 +10,7 @@ class EmpresaForm(forms.ModelForm):
         model = Empresa
         fields = [
             "razao_social", "nome_fantasia", "tp_insc", "nr_insc", "class_trib", "simples_anexo_iv", "cnae",
-            "fpas", "cod_terceiros", "aliq_terceiros", "aliq_rat", "fap", "cnpj_sindicato", "inicio_esocial",
+            "fpas", "cod_terceiros", "aliq_terceiros", "aliq_rat", "fap", "cnpj_sindicato", "inicio_esocial", "grupo_esocial",
             "logradouro", "numero", "complemento", "bairro", "cep",
             "municipio", "uf", "feriados_locais", "dia_pagamento", "ambiente_esocial", "transmissor_cnpj", "envio_automatico",
             "esocial_ja_iniciado", "cliente_completo", "cliente_envia",

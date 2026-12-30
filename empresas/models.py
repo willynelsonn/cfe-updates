@@ -1,6 +1,6 @@
 import hashlib
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -52,6 +52,13 @@ class Empresa(models.Model):
         ("04", "04 - MEI"),
         ("99", "99 - Demais pessoas jurídicas (Lucro Real/Presumido)"),
     ]
+    GRUPO_ESOCIAL = [
+        (1, "1º grupo (faturou mais de R$ 78 milhões em 2016)"),
+        (2, "2º grupo (demais empresas, fora do Simples)"),
+        (3, "3º grupo (Simples Nacional, MEI, entidades sem fins lucrativos e pessoa física)"),
+    ]
+    # Início dos eventos não periódicos (Portaria Conjunta SEPRT/RFB/ME 71/2021, art. 4º).
+    INICIO_NAO_PERIODICOS = {1: date(2018, 3, 1), 2: date(2018, 10, 10), 3: date(2019, 4, 10)}
     AMBIENTE = [(2, "Produção restrita (testes)"), (1, "Produção (valendo)")]
 
     razao_social = models.CharField("razão social", max_length=115)
@@ -86,6 +93,10 @@ class Empresa(models.Model):
     )
     inicio_esocial = models.CharField(
         "início de validade no eSocial (AAAA-MM)", max_length=7, default="2026-01"
+    )
+    grupo_esocial = models.PositiveSmallIntegerField(
+        "grupo do eSocial", choices=GRUPO_ESOCIAL, null=True, blank=True,
+        help_text="Só é preciso se algum sócio começou entre 01/03/2018 e 09/04/2019.",
     )
     logradouro = models.CharField("endereço (rua, avenida)", max_length=100, blank=True)
     numero = models.CharField("número", max_length=10, blank=True)
@@ -190,6 +201,15 @@ class Empresa(models.Model):
     def nr_insc_esocial(self):
         """No eSocial, para CNPJ informa-se apenas a raiz (8 posições)."""
         return self.nr_insc[:8] if self.tp_insc == 1 else self.nr_insc
+
+    def cadastramento_inicial(self, inicio: date) -> bool | None:
+        """cadIni: começou antes da obrigação dos eventos não periódicos? None: depende do grupo, não informado."""
+        datas = self.INICIO_NAO_PERIODICOS
+        if inicio < min(datas.values()):
+            return True
+        if inicio >= max(datas.values()):
+            return False
+        return inicio < datas[self.grupo_esocial] if self.grupo_esocial else None
 
     @property
     def optante_simples(self):
